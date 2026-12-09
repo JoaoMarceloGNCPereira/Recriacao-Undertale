@@ -2,6 +2,8 @@
 
 Protótipo de um jogo inspirado em Undertale, feito com Python e Pygame.
 
+Para estudar o código e preparar a apresentação, leia o [guia de apresentação e próximas etapas](docs/presentation_guide.md). Ele reúne o que já foi feito, explicações, roteiro de demonstração, perguntas prováveis e o plano de continuidade.
+
 ## Rodar no Windows
 
 1. Instale [Python](https://www.python.org/downloads/) **3.12, 3.13 ou 3.14**. Na instalação, marque `Add Python to PATH`.
