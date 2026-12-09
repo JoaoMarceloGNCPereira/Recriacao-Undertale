@@ -270,6 +270,7 @@ class BattleController:
 
     @property
     def dialogue_lines(self):
+        plural = self.enemy_theme == "knight"
         if self.state == BattleState.DEFEAT:
             return (
                 "* Voce foi derrotado.",
@@ -280,20 +281,23 @@ class BattleController:
         if self.state == BattleState.PLAYER_MENU:
             if self.mercy_available:
                 return (
-                    f"* {self.enemy_name} aceitou parar de lutar.",
+                    f"* {self.enemy_name} {'aceitaram' if plural else 'aceitou'} parar de lutar.",
                     "* MERCY esta disponivel para poupar.",
                 )
-            return (f"* {self.enemy_name} observa voce.", "* Escolha uma acao.")
+            return (
+                f"* {self.enemy_name} {'observam' if plural else 'observa'} voce.",
+                "* Escolha uma acao.",
+            )
         if self.state == BattleState.VICTORY:
             if self.victory_reason == "defeated":
                 return (
                     "* Voce venceu!",
-                    f"{self.enemy_name} foi derrotado.",
+                    f"{self.enemy_name} {'foram derrotados' if plural else 'foi derrotado'}.",
                     "Vitoria por combate.",
                 )
             return (
                 "* Voce venceu!",
-                f"{self.enemy_name} foi poupado.",
+                f"{self.enemy_name} {'foram poupados' if plural else 'foi poupado'}.",
                 "Vitoria pacifica.",
             )
         if self.state == BattleState.MERCY_MENU:
@@ -310,7 +314,7 @@ class BattleController:
             return ("* Mochila",)
         if self.state == BattleState.ACT_INPUT:
             return (
-                f"* {self.enemy_name} espera sua mensagem.",
+                f"* {self.enemy_name} {'esperam' if plural else 'espera'} sua mensagem.",
                 "Digite na barra abaixo e pressione Enter.",
             )
         if self.state == BattleState.ACT_WAITING:

@@ -39,9 +39,9 @@ MERCY encerra a batalha imediatamente quando a rendição está disponível.
 | Esqueleto / `MagicBeams` | Dois ou três feixes por onda, verticais, horizontais ou cruzados, em faixas distintas. Aviso amarelo por 0,85 s; feixes azuis ativos por 0,45 s. |
 | Esqueleto / `SeekingEnergy` | Três esferas azuis perseguem com rastro translúcido. Velocidade desejada cresce de 70 a 190 pixels/s conforme a distância ao coração aumenta, atingindo o máximo a 260 pixels. A velocidade muda suavemente; uma quarta surge após 4,5 s. |
 
-Ainda não há sprite isolado do sapo em `assets/`: usamos a alternativa
-geométrica autorizada. Trocar o desenho depois não exige mudar física/colisão.
-Os sprites grandes na região superior também continuam placeholders.
+Os sprites fornecidos agora aparecem na região superior, e o sapo usa sua imagem
+também nos saltos e na língua. Física e colisões permanecem iguais. Consulte
+[sprites e gêmeos](enemy_sprites.md) para os arquivos e a escala.
 
 ## Código e responsabilidades
 

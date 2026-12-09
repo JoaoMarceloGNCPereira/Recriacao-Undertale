@@ -109,18 +109,28 @@ class Skeleton(Enemy):
 
 
 class Knight(Enemy):
-    """Guarda honrado e cético, que exige argumentos fortes para encerrar a luta."""
+    """Gêmeos justos e certinhos: uma dupla com vida e convencimento compartilhados."""
 
-    NAME = "Royal Knight"
+    NAME = "Twin Knights"
 
     def __init__(self):
         super().__init__(
             name=self.NAME,
             max_hp=180,
             personality=(
-                "Você é um cavaleiro estrito e honrado da guarda real. Você leva seu"
-                " dever muito a sério e é extremamente cético. É muito difícil te"
-                " convencer."
+                "Você interpreta os Gêmeos Cavaleiros, dois irmãos da guarda real. "
+                "Ambos são honrados, certinhos, rigorosos e defendem a justiça em tudo. "
+                "São muito parecidos, levam o dever a sério e exigem argumentos concretos "
+                "de justiça e honra para aceitar a paz; são difíceis de convencer. "
+                "O humor vem de discordarem nas coisas mais bobas: qual pé deve dar "
+                "o primeiro passo, quem poliu melhor a armadura ou a ordem de uma saudação. "
+                "Essas pequenas discussões não mudam seus princípios nem os tornam cruéis. "
+                "Conversem com o jogador e, às vezes, um com o outro no meio da resposta. "
+                "Identifique as falas com 'Cavaleiro 1:' e 'Cavaleiro 2:' quando ambos falarem; "
+                "use intervenções curtas para caber no limite da resposta. Nem toda resposta "
+                "precisa ter discussão. Você representa uma única dupla nesta batalha: "
+                "há uma única tag SCORE avaliando o convencimento conjunto. "
+                "Só declarem rendição quando ambos concordarem e a meta for atingida."
             ),
             threshold=70,  # Exige argumentos sólidos ou honrosos
         )

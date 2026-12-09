@@ -37,10 +37,17 @@ class DebugInspector:
                 "max_hp": data.enemy.max_hp,
                 "act_score": data.act_score,
                 "act_convinced": data.act_convinced,
-                "content": "Enemy placeholder + name",
+                "content": "Enemy sprite + name",
             },
         )
-        self.add("Enemy placeholder", screen.enemy_frame, {"sprite": "not loaded yet"})
+        self.add(
+            "Enemy sprite",
+            screen.enemy_frame,
+            {
+                "file": screen.enemy_sprite.filename,
+                "loaded": screen.enemy_sprite.image is not None,
+            },
+        )
         self.add(
             "Player status",
             layout.status_rect,

@@ -3,6 +3,7 @@
 import pygame
 from battle.defense.pattern import DefensePattern
 from battle.defense.geometry import Projectile, GREEN, BLUE, WARNING
+from ui.enemy_sprite import EnemySprite
 
 
 class JumpingFrog(DefensePattern):
@@ -13,6 +14,7 @@ class JumpingFrog(DefensePattern):
     def __init__(self, arena, random_source):
         super().__init__(arena, random_source)
         self.position = pygame.Vector2(arena.left + 25, arena.bottom - self.radius)
+        self.sprite = EnemySprite("frog")
         self.velocity = pygame.Vector2(self.random.choice((-125, 125)), -240)
 
     def step(self, dt, heart):
@@ -38,7 +40,11 @@ class JumpingFrog(DefensePattern):
         return heart.position.distance_to(self.position) <= heart.radius + self.radius
 
     def draw(self, surface):
-        # Reserva geométrica: ainda não há um sprite de sapo isolado nos assets.
+        if self.sprite.image is not None:
+            frame = pygame.Rect(0, 0, self.radius * 2, self.radius * 2)
+            frame.center = self.position
+            self.sprite.draw(surface, frame)
+            return
         pygame.draw.circle(surface, GREEN, self.position, self.radius)
         for offset in (-7, 7):
             pygame.draw.circle(
@@ -69,6 +75,7 @@ class FrogTongue(DefensePattern):
     def __init__(self, arena, random_source):
         super().__init__(arena, random_source)
         self.left_side = self.random.choice((True, False))
+        self.sprite = EnemySprite("frog")
         self.position = pygame.Vector2(
             arena.left + 16 if self.left_side else arena.right - 16, arena.centery
         )
@@ -111,4 +118,9 @@ class FrogTongue(DefensePattern):
 
     def draw(self, surface):
         super().draw(surface)
-        pygame.draw.circle(surface, GREEN, self.position, 16)
+        if self.sprite.image is None:
+            pygame.draw.circle(surface, GREEN, self.position, 16)
+        else:
+            frame = pygame.Rect(0, 0, 32, 32)
+            frame.center = self.position
+            self.sprite.draw(surface, frame)

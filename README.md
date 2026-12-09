@@ -69,6 +69,7 @@ também são convertidos para coordenadas lógicas.
 ## O que já funciona
 
 - A mesma tela de batalha para Froggit, cavaleiro e esqueleto arquimago.
+- Sprites de Froggit, Gêmeos Cavaleiros e esqueleto, com escala proporcional.
 - ACT real, sem bloquear a janela; texto progressivo, quebra de linhas e páginas.
 - MERCY verde-água após a aceitação do inimigo, com confirmação para poupar.
 - Mochila paginada com quantidade, durabilidade, poções e equipamento.
@@ -123,6 +124,8 @@ A interface descreve a intenção com `MenuCommand`; o jogo executa uma
   e mudanças necessárias para compartilhar a vida com o ACT.
 - [Defesa e ataques inimigos](docs/enemy_defense.md): dez padrões, gravidade,
   colisões, invulnerabilidade, turnos e derrota.
+- [Sprites e Gêmeos Cavaleiros](docs/enemy_sprites.md): carregamento, escala,
+  máscara da imagem e personalidade compartilhada.
 - [Protótipos históricos](legacy/README.md): referências que não são importadas
   pelo jogo.
 

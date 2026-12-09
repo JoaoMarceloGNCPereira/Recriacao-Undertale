@@ -12,6 +12,7 @@ from ui.inventory_view import InventoryView
 from audio.sound_effects import SoundEffects
 from ui.attack_view import AttackView
 from ui.defense_view import DefenseView
+from ui.enemy_sprite import EnemySprite
 
 
 class BattleScreen:
@@ -21,6 +22,7 @@ class BattleScreen:
         self.controller = controller
         self.layout = BattleLayout()
         self.fonts = theme.FontCache()
+        self.enemy_sprite = EnemySprite(controller.enemy_theme)
         self.menu = ActionMenu(self.layout.button_rects)
         self.attack_view = AttackView(self.layout.attack_panel, self.fonts)
         self.defense_view = DefenseView(self.fonts)
@@ -282,10 +284,9 @@ class BattleScreen:
     def _text(self, surface, text, position, size=22, color=theme.WHITE):
         surface.blit(self.fonts.get_font(size).render(text, False, color), position)
 
-    def _draw_enemy_placeholder(self, surface):
-        # Apenas marca a região do futuro sprite; não é a arte final do inimigo.
+    def _draw_enemy(self, surface):
         area = self.layout.enemy_rect
-        frame = pygame.Rect(0, 0, 128, 132)
+        frame = pygame.Rect(0, 0, 460, 164)
         frame.center = (area.centerx, area.centery - 4)
         if self.act_open or self.controller.state in (
             BattleState.ITEM_MENU,
@@ -293,13 +294,11 @@ class BattleScreen:
             BattleState.ATTACK_RESULT,
             BattleState.ENEMY_ATTACK,
         ):
-            frame.size = (112, 112)
+            frame.size = (440, 112)
             frame.center = (area.centerx, 104)
-        self.enemy_frame = frame
-        pygame.draw.rect(surface, theme.DARK, frame, 1)
+        self.enemy_frame = self.enemy_sprite.draw(surface, frame)
         for text, y, size, color in (
-            ("SPRITE", frame.centery - 10, 18, theme.MUTED),
-            (self.controller.enemy_name, frame.bottom + 12, 18, theme.WHITE),
+            (self.controller.enemy_name, frame.bottom + 8, 18, theme.WHITE),
         ):
             label = self.fonts.get_font(size).render(text, False, color)
             surface.blit(label, label.get_rect(midtop=(area.centerx, y)))
@@ -426,7 +425,7 @@ class BattleScreen:
                 "SETAS: SELECIONAR   ENTER: CONFIRMAR   ESC / MOUSE DIREITO: VOLTAR"
             )
         self._text(surface, heading, (32, 7), size=12, color=theme.MUTED)
-        self._draw_enemy_placeholder(surface)
+        self._draw_enemy(surface)
         self._draw_dialogue(surface)
         self._draw_status(surface)
         self.layout.menu_panel.draw(surface)
