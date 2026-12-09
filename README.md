@@ -376,7 +376,7 @@ O F3 também inspeciona os botões e controles das telas iniciais. Para iniciar 
 
 O teste manual aceita `--enemy frog`, `--enemy knight` ou `--enemy skeleton`:
 
-O esqueleto mantém as piadas de ossos e necrotérios, mas é um arquimago poderoso e antigo soberano do mundo. Sua meta de convencimento é 85%, acima dos 70% do cavaleiro e dos 30% do sapo. O prompt exige argumentos concretos sobre proteger o mundo e seu legado; rir ou elogiar não deve bastar. O score continua sendo uma avaliação da IA, não uma garantia determinística de comportamento.
+O esqueleto é um arquimago poderoso e antigo soberano do mundo, com meta de convencimento de 85%. Há dois caminhos: argumentos fortes sobre proteger o mundo e seu legado, ou explorar seu fraco por boas piadas. Piadas novas que o façam rir devem somar cerca de 20–30 pontos, permitindo convencê-lo em aproximadamente 3–5 boas tentativas. Elogiar, dizer que riu ou repetir a mesma piada não basta. O humor não exige também um plano político. Esses valores orientam o prompt; o score continua sendo uma avaliação da IA, não uma garantia determinística.
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 tests\check_live_act.py --enemy knight --message "Quero proteger seu povo e resolver isto em paz."
