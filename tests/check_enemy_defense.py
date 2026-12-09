@@ -39,7 +39,10 @@ def main():
                     app.viewport.canvas,
                     str(directory / f"defense_{pattern.__name__}.png"),
                 )
-        print(f"Dez capturas salvas em {directory}")
+        app.inspector.enabled = True
+        app.draw()
+        pygame.image.save(app.viewport.canvas, str(directory / "defense_launcher.png"))
+        print(f"Dez padrões e o seletor F3 salvos em {directory}")
     finally:
         pygame.quit()
 

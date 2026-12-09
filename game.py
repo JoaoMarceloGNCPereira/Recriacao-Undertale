@@ -7,6 +7,7 @@ from ui.battle_screen import BattleScreen
 from ui.layout import DEFAULT_WINDOW_SIZE
 from ui.viewport import Viewport
 from debug.inspector import DebugInspector
+from debug.attack_launcher import AttackLauncher
 from audio.music import MusicPlayer
 from ui.front_menu_screen import FrontMenuScreen
 from ui.menu_commands import MenuAction
@@ -32,6 +33,7 @@ class GameApp:
         self.battle_screen = BattleScreen(self.controller)
         self.running = True
         self.inspector = DebugInspector()
+        self.attack_launcher = AttackLauncher()
         self.mouse_position = pygame.mouse.get_pos()
         self.window_focused = True
         self.music = MusicPlayer()
@@ -145,6 +147,17 @@ class GameApp:
                     allowed=not self.inspector.enabled and self.scene == Scene.BATTLE
                 )
             return
+        if (
+            self.inspector.enabled
+            and self.window_focused
+            and self.scene == Scene.BATTLE
+        ):
+            selection = self.attack_launcher.handle_event(
+                event, self.viewport.to_logical(self.mouse_position)
+            )
+            if selection is not None:
+                self._launch_debug_attack(*selection)
+            return
         if self.inspector.enabled or not self.window_focused:
             return  # Inspecionar não seleciona, envia, consome nem equipa nada.
         position = self.viewport.to_logical(self.mouse_position)
@@ -169,6 +182,27 @@ class GameApp:
         self.battle_screen.handle_event(event, position)
         self._update_background_music()
 
+    def _launch_debug_attack(self, enemy_key, pattern_class):
+        """Atalho explícito de teste: restaura HP, reinicia a defesa e sai do F3."""
+        if (
+            self.controller.enemy_theme != enemy_key
+            or self.controller.state
+            in (
+                BattleState.DEFEAT,
+                BattleState.VICTORY,
+            )
+            or self.controller.enemy.current_hp <= 0
+        ):
+            self.start_battle(enemy_key)
+        self.battle_screen.release_controls()
+        self.battle_screen.attack_view.clear()
+        self.controller.player.current_hp = self.controller.player.max_hp
+        self.controller.start_defense()
+        self.battle_screen.defense_view.start(self.controller, pattern_class)
+        self.inspector.enabled = False
+        self.battle_screen._refresh_dialogue()
+        self._update_background_music()
+
     def draw(self):
         self.viewport.resize(self.window.get_size())
         if self.scene == Scene.BATTLE:
@@ -188,6 +222,10 @@ class GameApp:
             self.inspector.draw(
                 self.viewport.canvas, position, self.battle_screen.fonts
             )
+            if self.scene == Scene.BATTLE:
+                self.attack_launcher.draw(
+                    self.viewport.canvas, self.battle_screen.fonts
+                )
         self.viewport.present(self.window)
 
     def update(self, dt):

@@ -1,6 +1,7 @@
 """Cavaleiro: espadas horizontais, balanços móveis e estocadas persistentes."""
 
 import math
+from dataclasses import dataclass
 import pygame
 from battle.defense.pattern import DefensePattern
 from battle.defense.geometry import WHITE, WARNING, draw_sword
@@ -61,8 +62,21 @@ class SwingingSwords(DefensePattern):
             draw_sword(surface, segment.start, segment.end)
 
 
+@dataclass
+class TravelingSword:
+    """Trajeto fixo. A ponta para na parede de destino e o corpo fica na arena."""
+
+    origin: pygame.Vector2
+    destination: pygame.Vector2
+    born: float
+    length: float
+
+
 class EmbeddedSwords(DefensePattern):
     name = "ESPADAS FINCADAS"
+    duration = 9
+    warning_duration = 0.7
+    flight_speed = 240
 
     def __init__(self, arena, random_source):
         super().__init__(arena, random_source)
@@ -79,28 +93,38 @@ class EmbeddedSwords(DefensePattern):
                     self.arena.left if side == "left" else self.arena.right,
                     self.random.uniform(self.arena.top + 20, self.arena.bottom - 20),
                 )
-                direction = pygame.Vector2(1 if side == "left" else -1, 0)
+                destination = pygame.Vector2(
+                    self.arena.right if side == "left" else self.arena.left,
+                    self.random.uniform(self.arena.top + 15, self.arena.bottom - 15),
+                )
             else:
                 origin = pygame.Vector2(
                     self.random.uniform(self.arena.left + 20, self.arena.right - 20),
                     self.arena.top if side == "top" else self.arena.bottom,
                 )
-                direction = pygame.Vector2(0, 1 if side == "top" else -1)
-            direction = direction.rotate(self.random.uniform(-30, 30))
+                destination = pygame.Vector2(
+                    self.random.uniform(self.arena.left + 15, self.arena.right - 15),
+                    self.arena.bottom if side == "top" else self.arena.top,
+                )
             self.swords.append(
-                (origin, direction, self.elapsed, self.random.uniform(55, 90))
+                TravelingSword(
+                    origin, destination, self.elapsed, self.random.uniform(55, 90)
+                )
             )
-        for origin, direction, born, length in self.swords:
-            age = self.elapsed - born
-            warning = age < 0.7
-            extension = length if warning else length * min(1, (age - 0.7) / 0.16)
-            self.segment(
-                origin,
-                origin + direction * extension,
-                1 if warning else 5,
-                WARNING if warning else WHITE,
-                not warning,
+        for sword in self.swords:
+            age = self.elapsed - sword.born
+            if age < self.warning_duration:
+                self.segment(sword.origin, sword.destination, 1, WARNING, False)
+                continue
+            path = sword.destination - sword.origin
+            direction = path.normalize()
+            # Ao alcançar a próxima parede, a distância para de crescer.
+            distance = min(
+                path.length(), (age - self.warning_duration) * self.flight_speed
             )
+            tip = sword.origin + direction * distance
+            tail = tip - direction * sword.length
+            self.segment(tail, tip, 5, WHITE)
 
     def draw(self, surface):
         for segment in self.segments:

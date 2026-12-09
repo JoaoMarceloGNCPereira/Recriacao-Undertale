@@ -8,6 +8,8 @@ from battle.defense.geometry import Projectile, BLUE, WHITE, WARNING
 class BoneTunnel(DefensePattern):
     name = "CORREDOR DE OSSOS"
     duration = 9
+    movement_speed = 155
+    gate_interval = 0.9
 
     def __init__(self, arena, random_source):
         super().__init__(arena, random_source)
@@ -18,7 +20,7 @@ class BoneTunnel(DefensePattern):
 
     def step(self, dt, heart):
         if self.elapsed >= self.next_gate:
-            self.next_gate = self.elapsed + 1.15
+            self.next_gate = self.elapsed + self.gate_interval
             self.gap_center += self.random.uniform(-28, 28)
             self.gap_center = max(
                 self.arena.top + 55, min(self.arena.bottom - 55, self.gap_center)
@@ -26,7 +28,7 @@ class BoneTunnel(DefensePattern):
             x = self.arena.left - 12 if self.direction == 1 else self.arena.right + 12
             self.gates.append([x, self.gap_center])
         for gate in self.gates:
-            gate[0] += self.direction * 95 * dt
+            gate[0] += self.direction * self.movement_speed * dt
             self.segment((gate[0], self.arena.top), (gate[0], gate[1] - 39), 8)
             self.segment((gate[0], gate[1] + 39), (gate[0], self.arena.bottom), 8)
         self.gates = [
@@ -127,6 +129,10 @@ class MagicBeams(DefensePattern):
 class SeekingEnergy(DefensePattern):
     name = "ENERGIA PERSEGUIDORA"
     duration = 9
+    near_speed = 70
+    far_speed = 190
+    distance_for_full_speed = 260
+    steering_speed = 2.8
 
     def __init__(self, arena, random_source):
         super().__init__(arena, random_source)
@@ -159,7 +165,9 @@ class SeekingEnergy(DefensePattern):
         for projectile in self.projectiles:
             direction = heart.position - projectile.position
             if direction.length_squared():
-                desired_velocity = direction.normalize() * 46
+                fraction = min(1, direction.length() / self.distance_for_full_speed)
+                speed = self.near_speed + (self.far_speed - self.near_speed) * fraction
+                desired_velocity = direction.normalize() * speed
                 projectile.velocity += (desired_velocity - projectile.velocity) * min(
-                    1, dt * 1.8
+                    1, dt * self.steering_speed
                 )

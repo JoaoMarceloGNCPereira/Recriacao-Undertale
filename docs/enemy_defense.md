@@ -33,11 +33,11 @@ MERCY encerra a batalha imediatamente quando a rendição está disponível.
 | Sapo / `FrogTongue` | Sapo sorteia uma lateral, acompanha a altura do coração e trava a mira. Linha amarela avisa por 0,55 s; a língua avança rapidamente e recolhe. |
 | Cavaleiro / `SwordVolley` | Ondas de três ou quatro espadas percorrem a tela da esquerda para a direita. Faixas sorteadas deixam passagens vazias. |
 | Cavaleiro / `SwingingSwords` | Duas espadas oscilam lentamente em pivôs laterais que também se movem verticalmente. Fase inicial varia por turno. |
-| Cavaleiro / `EmbeddedSwords` | Três ou quatro espadas surgem em bordas e ângulos sorteados, avisam por 0,7 s, avançam e ficam perigosas até o fim do turno. |
-| Esqueleto / `BoneTunnel` | Pares de ossos cruzam a arena deixando aberturas. Direção sorteada; deslocamento entre aberturas limitado para manter um corredor navegável. |
+| Cavaleiro / `EmbeddedSwords` | Três ou quatro espadas nascem em bordas sorteadas. Após aviso de 0,7 s, atravessam a arena em linha reta a 240 pixels/s até a parede oposta e ficam presas nela. Só o corpo da espada causa dano, não o trajeto já percorrido. |
+| Esqueleto / `BoneTunnel` | Pares de ossos cruzam a arena a 155 pixels/s, com novos pares a cada 0,9 s. Direção sorteada; deslocamento entre aberturas limitado para manter um corredor navegável. |
 | Esqueleto / `StaffBarrage` | Cajado acompanha horizontalmente o coração e dispara três rajadas de cinco projéteis, em leque com espaço entre eles. |
 | Esqueleto / `MagicBeams` | Feixes verticais, horizontais ou cruzados. Aviso amarelo por 0,85 s; feixe azul ativo por 0,45 s. |
-| Esqueleto / `SeekingEnergy` | Três esferas azuis perseguem lentamente com mudança suave de direção e rastro translúcido. Uma quarta aparece após 4,5 s. |
+| Esqueleto / `SeekingEnergy` | Três esferas azuis perseguem com rastro translúcido. Velocidade desejada cresce de 70 a 190 pixels/s conforme a distância ao coração aumenta, atingindo o máximo a 260 pixels. A velocidade muda suavemente; uma quarta surge após 4,5 s. |
 
 Ainda não há sprite isolado do sapo em `assets/`: usamos a alternativa
 geométrica autorizada. Trocar o desenho depois não exige mudar física/colisão.
@@ -80,6 +80,16 @@ gravidade exclusiva, salto, colisões diagonais, invulnerabilidade e derrota.
 
 Na apresentação, abra F3 durante a defesa para congelar a cena e mostrar o
 coração, a invulnerabilidade, a velocidade dos projéteis e os obstáculos ativos.
+Os dez botões temporários nas laterais permitem iniciar qualquer padrão: clique
+no nome e o jogo sai da pausa automaticamente, com uma nova defesa e HP cheio.
+Quando o inimigo escolhido muda (ou a batalha acabou), começa um encontro novo.
+No mesmo encontro, mochila e bônus são preservados. Os botões não aparecem nem
+respondem fora do F3 ou fora da cena de batalha. Os objetos inspecionados
+continuam sem edição: iniciar um teste é uma ação explícita desses botões.
+
+`debug/attack_launcher.py` reúne os botões; `GameApp._launch_debug_attack()`
+coordena o reinício. A suíte tem 118 testes, incluindo clique com janela escalada,
+trajetória até a parede oposta e perseguição mais rápida quando distante.
 Para reproduzir um padrão de forma controlada, veja o exemplo de `pattern_class`
 e `random_source` no script de capturas; não precisa alterar a escolha normal.
 

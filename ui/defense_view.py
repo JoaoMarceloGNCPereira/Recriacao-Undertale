@@ -11,9 +11,12 @@ class DefenseView:
         self.panel = Panel((96, 200, 448, 186), padding=10, border_width=4)
         self.round = None
 
-    def start(self, controller):
+    def start(self, controller, pattern_class=None):
         self.round = DefenseRound(
-            self.panel.content_rect, controller.enemy_theme, controller.previous_pattern
+            self.panel.content_rect,
+            controller.enemy_theme,
+            controller.previous_pattern,
+            pattern_class=pattern_class,
         )
         controller.previous_pattern = type(self.round.pattern).__name__
 

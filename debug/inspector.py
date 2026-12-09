@@ -221,7 +221,9 @@ class DebugInspector:
             return
         color = (0, 220, 255)
         font = fonts.get_font(11)
-        badge = font.render("F3: SAIR DO INSPETOR | SOMENTE LEITURA", False, color)
+        badge = font.render(
+            "F3: SAIR | INSPECAO + TESTES NOS BOTOES LATERAIS", False, color
+        )
         pygame.draw.rect(surface, theme.BLACK, (28, 3, 580, 20))
         surface.blit(badge, (32, 4))
         matches = self.find_at(position)

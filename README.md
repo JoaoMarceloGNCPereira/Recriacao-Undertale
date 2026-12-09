@@ -56,6 +56,9 @@ como interpretador: instalar na `.venv` não instala no Python global.
 | Voltar | Esc ou botão direito. No menu de ações/vitória, retorna à seleção de inimigo. |
 | Inspetor | F3 liga/desliga. Mostra retângulos e atributos sem editar os objetos. |
 
+No F3 da batalha, botões temporários nas laterais iniciam qualquer um dos dez
+padrões inimigos. Clicar restaura o HP e sai da pausa para testar imediatamente.
+
 Ataques podem ser cancelados antes de disparar. Após o disparo ou o fim do tempo,
 aguarde o resultado e confirme para continuar. F3 e perda de foco pausam a ação.
 
