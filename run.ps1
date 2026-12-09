@@ -2,6 +2,11 @@
 .SYNOPSIS
 Prepara o ambiente Python e inicia o jogo.
 #>
+param(
+    [ValidateSet("Main.py", "test_act.py")]
+    [string]$EntryPoint = "Main.py",
+    [string]$Message = ""
+)
 
 $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -14,6 +19,7 @@ if (-not (Test-Path $venvPython)) {
     }
     Write-Host "Criando ambiente virtual..."
     & py -m venv .venv
+    if ($LASTEXITCODE -ne 0) { throw "Nao foi possivel criar o ambiente virtual." }
 }
 
 & $venvPython -c "import sys; raise SystemExit(0 if (3, 12) <= sys.version_info < (3, 15) else 1)"
@@ -25,4 +31,9 @@ Write-Host "Instalando/atualizando dependências..."
 & $venvPython -m pip install -r requirements.txt
 if ($LASTEXITCODE -ne 0) { throw "Não foi possível instalar as dependências." }
 
-& $venvPython Main.py
+if ($EntryPoint -eq "test_act.py" -and $Message) {
+    & $venvPython $EntryPoint --message $Message
+} else {
+    & $venvPython $EntryPoint
+}
+exit $LASTEXITCODE

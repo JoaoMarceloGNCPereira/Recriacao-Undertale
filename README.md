@@ -40,8 +40,42 @@ O projeto usa `pygame-ce`, uma versão mantida e compatível da API Pygame. Ele 
 
 ## Teste rápido
 
+### Conversa ACT com IA
+
+Dê dois cliques em `test_act.bat`. Ele instala as dependências na `.venv` e inicia a conversa no Python do projeto. Use `/sair` para encerrar.
+
+Para testar uma única mensagem pelo PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1 -EntryPoint test_act.py -Message "Podemos conversar em paz?"
+```
+
+Se as dependências já estiverem instaladas:
+
+```powershell
+.\.venv\Scripts\python.exe test_act.py
+```
+
+Se aparecer `No module named 'dotenv'`, o interpretador usado está sem `python-dotenv`. Instalar uma biblioteca na `.venv` não a instala no Python global. Na IDE, selecione `.venv\Scripts\python.exe` como interpretador do projeto; ou use `test_act.bat`.
+
+O modelo padrão é `gemini-3.5-flash-lite`. A variável opcional `GEMINI_MODEL` no `.env` permite trocar o modelo sem editar o código, caso o provedor retire uma versão. A conversa requer internet e uma chave com acesso ao modelo.
+
+### Inicialização gráfica
+
 Para conferir a inicialização sem abrir uma janela do jogo:
 
 ```powershell
 .\.venv\Scripts\python.exe tests\smoke_test.py
 ```
+
+## Preparação para um executável futuro
+
+`AppPaths.py` separa arquivos internos (como a fonte `determination.ttf`) de configuração editável (`.env`). Os caminhos são absolutos e não dependem da pasta de onde você abre o programa.
+
+Com PyInstaller, os recursos internos serão localizados por `__file__`. A configuração externa será procurada ao lado de `sys.executable`, o `.exe`. A chave continua fora do programa: cada instalação fornece seu `.env` ou uma variável de ambiente, que tem prioridade. Nunca inclua a chave pessoal no pacote distribuído.
+
+Quando chegar a hora de empacotar, será necessário instalar PyInstaller no ambiente de build e incluir a fonte com `--add-data "determination.ttf:."`. O teste ACT usa `input()`, por isso deve ser empacotado com console. Já o jogo poderá dispensar o console quando toda a interação estiver na interface gráfica.
+
+Esta etapa prepara os caminhos e as dependências; ainda não gera nem valida um `.exe`. O executável final deverá ser construído e testado no sistema de destino, incluindo uma chamada real à IA.
+
+Referências: [caminhos no PyInstaller](https://pyinstaller.org/en/stable/runtime-information.html), [opções de empacotamento](https://pyinstaller.org/en/stable/usage.html) e [python-dotenv](https://pypi.org/project/python-dotenv/).

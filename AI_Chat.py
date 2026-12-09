@@ -1,10 +1,7 @@
 # ai_chat.py
 import re
 import os
-from dotenv import load_dotenv
-
-# Carrega GEMINI_API_KEY de um arquivo .env local, quando existir.
-load_dotenv()
+from AppPaths import config_path
 
 class EnemyAIChat:
 
@@ -14,6 +11,14 @@ class EnemyAIChat:
     self.current_score = 0
     self.is_convinced = False
 
+    try:
+      from dotenv import load_dotenv
+    except ImportError as error:
+      raise RuntimeError(
+          "Falta python-dotenv neste Python. Inicie pelo test_act.bat ou instale "
+          "requirements.txt no interpretador selecionado pela IDE."
+      ) from error
+    load_dotenv(config_path(".env"), override=False)
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
       raise RuntimeError(
@@ -28,7 +33,7 @@ class EnemyAIChat:
           "Dependência ausente: execute 'python -m pip install -r requirements.txt'."
       ) from error
 
-    self.client = genai.Client(api_key=api_key)
+    self.client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=30000))
 
     # System Prompt atualizado para considerar o HP e a personalidade frente ao perigo
     system_prompt = (
@@ -44,7 +49,7 @@ class EnemyAIChat:
     )
 
     self.chat = self.client.chats.create(
-        model="gemini-2.5-flash",
+        model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         config=types.GenerateContentConfig(
             system_instruction=system_prompt,
             temperature=0.8,

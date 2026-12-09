@@ -1,5 +1,6 @@
 import pygame
 import Buttons
+from AppPaths import resource_path
 
 class Renderer:
     def __init__(
@@ -21,6 +22,7 @@ class Renderer:
         self.loaded_fonts = {}
 
         # Carrega a fonte padrão do Undertale
+        defaultFontPath = str(resource_path(defaultFontPath))
         try:
             self.defaultFont = pygame.font.Font(defaultFontPath, fontSize)
             self.loaded_fonts[defaultFontPath] = self.defaultFont
@@ -35,6 +37,8 @@ class Renderer:
         """Retorna a fonte solicitada (carrega e salva em cache se ainda não existir)."""
         if not fontPath:
             return self.defaultFont
+
+        fontPath = str(resource_path(fontPath))
 
         if fontPath not in self.loaded_fonts:
             try:
