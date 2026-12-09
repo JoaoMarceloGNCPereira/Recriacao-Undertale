@@ -24,10 +24,7 @@ def build_dialogue_lines(controller):
                 f"* {controller.enemy_name} {'aceitaram' if plural else 'aceitou'} parar de lutar.",
                 "* MERCY esta disponivel para poupar.",
             )
-        return (
-            f"* {controller.enemy_name} {'observam' if plural else 'observa'} voce.",
-            "* Escolha uma acao.",
-        )
+        return controller.flavor.menu_lines(controller.enemy_name, plural)
     if controller.state == BattleState.VICTORY:
         if controller.victory_reason == "defeated":
             return (

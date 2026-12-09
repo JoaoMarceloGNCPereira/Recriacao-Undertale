@@ -8,6 +8,7 @@ from models.entities import Player
 from models.items import Potion, Weapon
 from battle.enemies import ENEMIES
 from battle.damage import calculate_attack_damage
+from battle.flavor_text import BattleFlavor
 
 
 class BattleController:
@@ -24,6 +25,8 @@ class BattleController:
         self.surrender_hp_ratio = profile["surrender_hp_ratio"]
         self.enemy_name = profile["factory"].NAME
         self.enemy_theme = enemy_key
+        self.flavor = BattleFlavor(enemy_key)
+        self.defense_hits = 0
         self.player_name = "PLAYER"
         self.level = 1
         self.player = Player(current_hp=20, max_hp=20)
@@ -87,6 +90,9 @@ class BattleController:
         )
         self.attack_damage = min(self.enemy.current_hp, damage)
         self.enemy.current_hp = max(0, self.enemy.current_hp - damage)
+        self.flavor.record_attack(
+            self.attack_damage, self.enemy.current_hp / self.enemy.max_hp
+        )
         if self.attack_weapon is not None:
             weapon = self.attack_weapon
             weapon.durability = max(
@@ -119,11 +125,13 @@ class BattleController:
         self.item_turn_spent = False
         self.act_turn_spent = False
         self.state = BattleState.ENEMY_ATTACK
+        self.defense_hits = 0
 
     def receive_enemy_hit(self, damage):
         """Defesa das poções reduz dano, mas um contato sempre tira pelo menos 1 HP."""
         if self.state != BattleState.ENEMY_ATTACK:
             return False
+        self.defense_hits += 1
         self.player.current_hp = max(
             0, self.player.current_hp - max(1, damage - self.player.defense_bonus)
         )
@@ -134,6 +142,7 @@ class BattleController:
     def finish_defense(self):
         """Devolve o menu apenas se a batalha ainda está na fase de defesa."""
         if self.state == BattleState.ENEMY_ATTACK:
+            self.flavor.record_defense(self.defense_hits)
             self.state = BattleState.PLAYER_MENU
             self.action = None
 

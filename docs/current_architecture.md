@@ -26,6 +26,7 @@ os arquivos que já estavam separados por responsabilidade.
 | `models/` | Dados de jogador, inimigos, itens e mochila. |
 | `battle/controller.py` | Turnos, dano, uso de poções, equipamento e término da luta. |
 | `battle/dialogue.py` | Mensagens de menu, ACT, misericórdia, vitória e derrota. |
+| `battle/flavor_text.py` | Reações por inimigo ao golpe e à defesa, estáveis durante a leitura. |
 | `battle/act_conversation.py` | Thread e fila que mantêm a janela responsiva. |
 | `ai/enemy_chat.py` | Integração com Gemini, histórico e leitura da tag SCORE. |
 | `battle/attacks/` | Um arquivo por minijogo de arma, fábrica e resultado. |
