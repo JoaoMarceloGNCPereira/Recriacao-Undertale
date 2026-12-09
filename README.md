@@ -126,6 +126,8 @@ A interface descreve a intenção com `MenuCommand`; o jogo executa uma
   colisões, invulnerabilidade, turnos e derrota.
 - [Sprites e Gêmeos Cavaleiros](docs/enemy_sprites.md): carregamento, escala,
   máscara da imagem e personalidade compartilhada.
+- [Fechamento funcional e executável](docs/completion.md): rendição por força,
+  verificação do pacote e geração da versão Windows.
 - [Protótipos históricos](legacy/README.md): referências que não são importadas
   pelo jogo.
 
@@ -176,6 +178,7 @@ Os efeitos 8-bit de Fupi têm [créditos e licença em assets/audio/CREDITS.md](
 As faixas de UNDERTALE foram fornecidas pelo responsável pelo projeto; a licença
 CC0 dos efeitos não se aplica às músicas.
 
-O executável futuro precisará incluir a fonte, `assets/` e `soundtrack/`.
-A chave ficará externa ao pacote. Os caminhos já estão preparados, mas um build
-ainda precisa ser gerado e validado em uma máquina sem Python.
+Para gerar a distribuição Windows, execute `scripts/build.ps1`. Abra
+`dist/BattlePrototype/BattlePrototype.exe` e distribua a pasta inteira.
+A chave permanece externa, em `.env` ao lado do EXE. Veja `docs/completion.md`
+para a verificação offline e as limitações do teste local.

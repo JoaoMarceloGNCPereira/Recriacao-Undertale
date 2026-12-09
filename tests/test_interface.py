@@ -122,6 +122,7 @@ class InteractionTests(unittest.TestCase):
         self.key(pygame.K_RIGHT)
         self.key(pygame.K_RETURN)
         self.app.controller.state = BattleState.ACT_RESPONSE
+        self.app.controller.act_turn_spent = True
         box = self.app.battle_screen.dialogue
         box.set_text("Um texto longo para reler as paginas de demonstracao. " * 12)
         self.assertGreater(len(box.pages), 1)

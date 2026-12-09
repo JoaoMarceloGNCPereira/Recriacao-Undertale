@@ -189,6 +189,7 @@ class DefenseTests(unittest.TestCase):
         controller.finish_defense()
         self.assertEqual(controller.state, BattleState.PLAYER_MENU)
         controller.select_action("ACT")
+        controller.act_turn_spent = True
         controller.finish_act_reading()  # Resposta sem rendição custa uma defesa.
         self.assertEqual(controller.state, BattleState.ENEMY_ATTACK)
         controller.player.defense_bonus = 50

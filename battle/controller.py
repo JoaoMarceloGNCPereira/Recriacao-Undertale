@@ -35,6 +35,7 @@ class BattleController:
         self.state = BattleState.PLAYER_MENU
         profile = ENEMIES[enemy_key]
         self.enemy = profile["factory"]()
+        self.surrender_hp_ratio = profile["surrender_hp_ratio"]
         self.enemy_name = profile["factory"].NAME
         self.enemy_theme = enemy_key
         self.player_name = "PLAYER"
@@ -109,13 +110,16 @@ class BattleController:
         return True
 
     def finish_attack_result(self):
-        """Depois da leitura, encerra a luta ou devolve a vez ao menu provisório."""
+        """Depois da leitura, vence, oferece misericórdia ou inicia a defesa."""
         if self.state != BattleState.ATTACK_RESULT:
             return
         if self.enemy.current_hp <= 0:
             self.victory_reason = "defeated"
             self.state = BattleState.VICTORY
             self.action = None
+        elif self.mercy_available:
+            self.action = None
+            self.state = BattleState.PLAYER_MENU
         else:
             self.start_defense()
 
@@ -189,7 +193,7 @@ class BattleController:
 
     def finish_act_reading(self):
         self.act_has_response = False
-        if self.act_error or self.mercy_available:
+        if self.act_error or self.mercy_available or not self.act_turn_spent:
             self.state = BattleState.ACT_INPUT
         else:
             self.start_defense()
@@ -209,9 +213,14 @@ class BattleController:
         self.state = BattleState.PLAYER_MENU
 
     @property
+    def surrender_by_strength(self):
+        """O arquimago não implora: apenas os perfis com limite positivo se rendem."""
+        return 0 < self.enemy.current_hp <= self.enemy.max_hp * self.surrender_hp_ratio
+
+    @property
     def mercy_available(self):
         return (
-            self.act_convinced
+            (self.act_convinced or self.surrender_by_strength)
             and self.enemy.current_hp > 0
             and self.state not in (BattleState.VICTORY, BattleState.DEFEAT)
         )
@@ -280,6 +289,11 @@ class BattleController:
             return ("* Desvie dos ataques!",)
         if self.state == BattleState.PLAYER_MENU:
             if self.mercy_available:
+                if self.surrender_by_strength and not self.act_convinced:
+                    return (
+                        f"* {self.enemy_name} {'reconhecem' if plural else 'reconhece'} sua forca.",
+                        "* MERCY disponivel: poupar ou continuar lutando.",
+                    )
                 return (
                     f"* {self.enemy_name} {'aceitaram' if plural else 'aceitou'} parar de lutar.",
                     "* MERCY esta disponivel para poupar.",
@@ -308,7 +322,11 @@ class BattleController:
                 )
             return (
                 "* Ainda nao e possivel poupar.",
-                f"Converse com {self.enemy_name} no ACT primeiro.",
+                (
+                    "Converse no ACT ou reduza a vida do inimigo."
+                    if self.surrender_hp_ratio > 0
+                    else f"Converse com {self.enemy_name} no ACT primeiro."
+                ),
             )
         if self.state == BattleState.ITEM_MENU:
             return ("* Mochila",)

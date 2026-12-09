@@ -18,6 +18,14 @@ def main():
     parser = argparse.ArgumentParser(description="Prototipo da interface de batalha")
     parser.add_argument("--width", type=int, help="Largura inicial da janela em pixels")
     parser.add_argument("--height", type=int, help="Altura inicial da janela em pixels")
+    parser.add_argument(
+        "--self-test", action="store_true", help="Verificação offline e encerramento"
+    )
+    parser.add_argument(
+        "--report",
+        default="artifacts/previews/self_test.json",
+        help="Saída JSON de --self-test",
+    )
     args = parser.parse_args()
     width = args.width if args.width is not None else DEFAULT_WINDOW_SIZE[0]
     height = args.height if args.height is not None else DEFAULT_WINDOW_SIZE[1]
@@ -32,6 +40,10 @@ def main():
     )
     pygame.init()
     try:
+        if args.self_test:
+            from diagnostics import run_self_test
+
+            return run_self_test(args.report)
         # O tamanho padrão se adapta ao monitor. Argumentos explícitos prevalecem.
         if args.width is None and args.height is None:
             desktop = pygame.display.get_desktop_sizes()[0]
@@ -45,4 +57,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

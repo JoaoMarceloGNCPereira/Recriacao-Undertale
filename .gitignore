@@ -3,6 +3,8 @@ __pycache__/
 .venv/
 .env
 .idea/
+build/
+dist/
 interface_preview*.png
 interface_preview*.json
 artifacts/previews/*
