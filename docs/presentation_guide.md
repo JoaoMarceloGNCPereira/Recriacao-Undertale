@@ -1,5 +1,8 @@
 # Guia de apresentação e continuidade do projeto
 
+> Limpeza final: consulte [a organização atual](current_architecture.md) para
+> o mapa vigente. Este guia mantém as etapas anteriores como registro do progresso.
+
 > Atualização mais recente: defesa com os dez padrões já implementada.
 > Consulte [defesa e ataques inimigos](enemy_defense.md) para turnos, controles,
 > gravidade, dano e derrota. A suíte passou a 113 testes.

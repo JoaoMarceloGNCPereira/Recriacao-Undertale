@@ -8,4 +8,5 @@ dist/
 interface_preview*.png
 interface_preview*.json
 artifacts/previews/*
+artifacts/history/
 !artifacts/previews/README.md

@@ -6,12 +6,15 @@ from ui.panel import Panel
 
 
 class DefenseView:
+    """Apresentação da sessão e regiões de inspeção, sem regras de vida."""
+
     def __init__(self, fonts):
         self.fonts = fonts
         self.panel = Panel((96, 200, 448, 186), padding=10, border_width=4)
         self.round = None
 
     def start(self, controller, pattern_class=None):
+        """Prepara uma sessão visual usando os dados recebidos do controlador."""
         self.round = DefenseRound(
             self.panel.content_rect,
             controller.enemy_theme,
@@ -21,6 +24,7 @@ class DefenseView:
         controller.previous_pattern = type(self.round.pattern).__name__
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         self.panel.draw(surface)
         if self.round is None:
             return
@@ -43,6 +47,7 @@ class DefenseView:
         )
 
     def debug_regions(self):
+        """Expõe nomes, retângulos e dados simples para a inspeção F3."""
         if self.round is None:
             return []
         session = self.round

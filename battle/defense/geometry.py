@@ -10,7 +10,9 @@ WARNING = (255, 200, 60)
 
 
 def touches_segment(point, radius, start, end, width):
+    """Calcula contato pelo ponto mais próximo da linha, inclusive em diagonais."""
     direction = end - start
+    # A projeção indica onde o ponto cai na reta; limitar a 0–1 inclui as pontas.
     fraction = (
         0
         if direction.length_squared() == 0
@@ -21,6 +23,8 @@ def touches_segment(point, radius, start, end, width):
 
 @dataclass
 class Segment:
+    """Obstáculo entre dois pontos; active=False representa um aviso sem dano."""
+
     start: pygame.Vector2
     end: pygame.Vector2
     width: int = 5
@@ -28,6 +32,7 @@ class Segment:
     active: bool = True
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         pygame.draw.line(surface, self.color, self.start, self.end, self.width)
 
 
@@ -53,6 +58,7 @@ class Projectile:
         self.has_trail = trail
 
     def update(self, dt):
+        """Integra aceleração/velocidade e guarda o rastro curto quando habilitado."""
         self.age += dt
         if self.has_trail:
             self.trail.append(self.position.copy())
@@ -61,6 +67,7 @@ class Projectile:
         self.position += self.velocity * dt
 
     def draw(self, surface):
+        """Desenha rastro translúcido e corpo circular do projétil."""
         if self.has_trail and len(self.trail) > 1:
             # Surface com alpha evita que o rastro esconda o coração/obstáculos.
             overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
@@ -76,6 +83,7 @@ class Projectile:
 
 
 def draw_sword(surface, start, end, color=WHITE):
+    """Desenha lâmina e guarda seguindo o mesmo segmento usado na colisão."""
     pygame.draw.line(surface, color, start, end, 4)
     direction = end - start
     if direction.length_squared() > 0:

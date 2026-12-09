@@ -7,6 +7,8 @@ from ui.enemy_sprite import EnemySprite
 
 
 class JumpingFrog(DefensePattern):
+    """Sapo com gravidade, rebote nas paredes e salto sorteado ao tocar o chão."""
+
     name = "SAPO SALTITANTE"
     gravity_enabled = True
     radius = 16
@@ -18,6 +20,7 @@ class JumpingFrog(DefensePattern):
         self.velocity = pygame.Vector2(self.random.choice((-125, 125)), -240)
 
     def step(self, dt, heart):
+        """Produz movimento e obstáculos do padrão neste instante, sem alterar HP."""
         self.velocity.y += 650 * dt
         self.position += self.velocity * dt
         if (
@@ -37,9 +40,11 @@ class JumpingFrog(DefensePattern):
             )
 
     def collides(self, heart):
+        """Testa contato com obstáculos ativos, ignorando avisos sem dano."""
         return heart.position.distance_to(self.position) <= heart.radius + self.radius
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         if self.sprite.image is not None:
             frame = pygame.Rect(0, 0, self.radius * 2, self.radius * 2)
             frame.center = self.position
@@ -53,6 +58,8 @@ class JumpingFrog(DefensePattern):
 
 
 class FrogRain(DefensePattern):
+    """Gotas em posições e intervalos sorteados, aceleradas pela gravidade."""
+
     name = "CHUVA"
 
     def __init__(self, arena, random_source):
@@ -60,6 +67,7 @@ class FrogRain(DefensePattern):
         self.next_drop = 0.2
 
     def step(self, dt, heart):
+        """Produz movimento e obstáculos do padrão neste instante, sem alterar HP."""
         if self.elapsed >= self.next_drop:
             self.next_drop = self.elapsed + self.random.uniform(0.16, 0.26)
             x = self.random.uniform(self.arena.left + 8, self.arena.right - 8)
@@ -69,6 +77,8 @@ class FrogRain(DefensePattern):
 
 
 class FrogTongue(DefensePattern):
+    """Persegue a altura, trava a mira, avisa e executa a estocada."""
+
     name = "LINGUA RELAMPAGO"
     duration = 8.5
 
@@ -83,6 +93,7 @@ class FrogTongue(DefensePattern):
         self.phase_time = 0
 
     def step(self, dt, heart):
+        """Produz movimento e obstáculos do padrão neste instante, sem alterar HP."""
         self.phase_time += dt
         if self.phase == "tracking":
             self.position.y += max(
@@ -111,12 +122,14 @@ class FrogTongue(DefensePattern):
             self.segment(self.position, end, 7, (255, 70, 100))
 
     def collides(self, heart):
+        """Testa contato com obstáculos ativos, ignorando avisos sem dano."""
         return (
             super().collides(heart)
             or heart.position.distance_to(self.position) <= 16 + heart.radius
         )
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         super().draw(surface)
         if self.sprite.image is None:
             pygame.draw.circle(surface, GREEN, self.position, 16)

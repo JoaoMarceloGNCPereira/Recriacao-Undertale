@@ -13,6 +13,8 @@ from battle.attacks.base import (
 
 
 class SwordAttack(PlayerAttack):
+    """Espada percorre uma faixa e congela no ponto confirmado pelo jogador."""
+
     title = "ESPADA"
     controls = "ENTER / ESPACO / CLIQUE: GOLPEAR"
     speed = 260
@@ -22,6 +24,7 @@ class SwordAttack(PlayerAttack):
         self.pointer_x = float(self.rect.left + 16)
 
     def fire(self):
+        """Confirma a tentativa uma vez; a arma resolve agora ou após o voo."""
         if self.fired:
             return
         self.fired = True
@@ -30,6 +33,7 @@ class SwordAttack(PlayerAttack):
         )
 
     def update_motion(self, dt):
+        """Atualiza posições e acertos da arma no subpasso atual."""
         self.pointer_x = reflected_position(
             self.rect.left + 16,
             self.speed,
@@ -39,6 +43,7 @@ class SwordAttack(PlayerAttack):
         )
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         area = self.rect
         bar = pygame.Rect(area.x + 16, area.y + 4, area.width - 32, 12)
         pygame.draw.rect(surface, RED, bar, 2)
@@ -67,6 +72,7 @@ class SwordAttack(PlayerAttack):
             )
 
     def debug_regions(self):
+        """Expõe nomes, retângulos e dados simples para a inspeção F3."""
         return super().debug_regions() + [
             (
                 "Sword pointer",

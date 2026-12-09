@@ -15,6 +15,7 @@ class DebugInspector:
         self.tooltip_rect = None
 
     def add(self, name, rect, attributes):
+        """Registra uma região de inspeção com cópia do retângulo e dados simples."""
         self.regions.append(
             {"name": name, "rect": pygame.Rect(rect), "attributes": attributes}
         )
@@ -188,6 +189,7 @@ class DebugInspector:
                 )
 
     def find_at(self, position):
+        """Encontra regiões sob o cursor, priorizando a menor para explicar seu conteúdo."""
         if position is None:
             return []
         return sorted(
@@ -200,6 +202,7 @@ class DebugInspector:
         )
 
     def _place_tooltip(self, size, position, target, bounds):
+        """Mantém a caixa dentro da tela e minimiza a sobreposição ao objeto."""
         width, height = size
         x, y = position
         positions = [
@@ -222,6 +225,7 @@ class DebugInspector:
         )
 
     def draw(self, surface, position, fonts):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         self.hovered = None
         self.tooltip_rect = None
         if not self.enabled:

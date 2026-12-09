@@ -2,7 +2,7 @@
 
 import pygame
 
-from battle.controller import BattleState
+from battle.state import BattleState
 from ui import theme
 from ui.layout import BattleLayout
 from ui.menu import ActionMenu
@@ -46,10 +46,12 @@ class BattleScreen:
 
     @property
     def act_open(self):
+        """Indica se o conteúdo central pertence à conversa ACT."""
         return self.controller.action == "ACT"
 
     @property
     def dialogue(self):
+        """Seleciona a caixa de texto do ACT ou do menu geral."""
         return self.act_dialogue if self.act_open else self.menu_dialogue
 
     def _refresh_dialogue(self):
@@ -84,6 +86,7 @@ class BattleScreen:
             pygame.key.set_repeat()
 
     def _return_to_menu(self):
+        """Respeita cancelamento e leitura obrigatória antes de delegar às regras."""
         if self.controller.state in (
             BattleState.VICTORY,
             BattleState.DEFEAT,
@@ -103,6 +106,7 @@ class BattleScreen:
         self._refresh_dialogue()
 
     def _finish_attack_reading(self):
+        """Conclui o resultado após o atraso mínimo e apresenta o próximo estado."""
         if not self.attack_view.can_finish:
             return
         self.controller.finish_attack_result()
@@ -117,6 +121,7 @@ class BattleScreen:
             self.defense_view.round.heart.keys.clear()
 
     def _handle_attack_input(self, event, mouse_position):
+        """Encaminha confirmação à arma ou à leitura, conforme o estado."""
         if self.controller.state == BattleState.PLAYER_ATTACK:
             self.attack_view.attack.handle_event(event, mouse_position)
             return
@@ -134,6 +139,7 @@ class BattleScreen:
             self._finish_attack_reading()
 
     def _advance_reading(self):
+        """Completa a página ou resolve a última leitura antes da próxima ação."""
         if self.dialogue.advance_or_complete_page():
             if self.controller.state == BattleState.ACT_RESPONSE:
                 if not self.controller.act_error:
@@ -180,11 +186,13 @@ class BattleScreen:
             self._handle_reading_input(event, mouse_position)
 
     def _handle_act_input(self, event):
+        """Obtém o texto e inicia no máximo uma requisição à IA."""
         message = self.text_input.handle_event(event)
         if message and self.controller.send_act(message):
             self._refresh_dialogue()
 
     def _handle_inventory_input(self, event, mouse_position):
+        """Executa a escolha da mochila e apresenta aviso, destaque e som."""
         selected_index = self.inventory.handle_event(
             event, self.controller.backpack, mouse_position
         )
@@ -199,6 +207,7 @@ class BattleScreen:
         self.inventory.keep_selection_in_bounds(self.controller.backpack)
 
     def _handle_mercy_input(self, event, mouse_position):
+        """Confirma a rendição disponível; só abrir o menu não encerra a luta."""
         confirm_key = event.type == pygame.KEYDOWN and event.key in (
             pygame.K_RETURN,
             pygame.K_SPACE,
@@ -219,6 +228,7 @@ class BattleScreen:
             self.sounds.play("error")
 
     def _handle_action_menu_input(self, event, mouse_position):
+        """Envia a opção às regras e atualiza o conteúdo central."""
         action = self.menu.handle_event(event, mouse_position)
         if action:
             self.menu.button_for_action(action).flash()
@@ -228,6 +238,7 @@ class BattleScreen:
             self._refresh_dialogue()
 
     def _handle_reading_input(self, event, mouse_position):
+        """Trata releitura, avanço e cliques válidos dentro do painel."""
         if event.type == pygame.KEYDOWN and not getattr(event, "repeat", False):
             if event.key == pygame.K_LEFT:
                 self.dialogue.previous_page()
@@ -251,29 +262,12 @@ class BattleScreen:
         """Atualiza timers e recolhe respostas prontas sem esperar a rede."""
         self.menu.update(dt)
         if self.controller.state == BattleState.ENEMY_ATTACK:
-            if self.defense_view.round is None:
-                self.defense_view.start(self.controller)
-
-            def on_hit(damage):
-                alive = self.controller.receive_enemy_hit(damage)
-                self.sounds.play("error")
-                return alive
-
-            self.defense_view.round.update(dt, on_hit)
-            if self.defense_view.round.finished:
-                self.controller.finish_defense()
-                self.defense_view.round = None
-                self._refresh_dialogue()
+            self._update_defense(dt)
         if self.controller.state in (
             BattleState.PLAYER_ATTACK,
             BattleState.ATTACK_RESULT,
         ):
-            result = self.attack_view.update(dt)
-            if result is not None and self.controller.resolve_attack(result):
-                self.sounds.play(
-                    "success" if self.controller.attack_damage > 0 else "error"
-                )
-                self._refresh_dialogue()
+            self._update_player_attack(dt)
         self.inventory.update(dt)
         if self.controller.update():
             self._refresh_dialogue()
@@ -281,10 +275,37 @@ class BattleScreen:
         self.text_input.update(dt)
         self.waiting_time += dt
 
+    def _receive_defense_hit(self, damage):
+        """Encaminha dano ao controlador; devolve se a sessão pode continuar."""
+        alive = self.controller.receive_enemy_hit(damage)
+        self.sounds.play("error")
+        return alive
+
+    def _update_defense(self, dt):
+        """Avança coração/projéteis e volta ao diálogo após término ou derrota."""
+        if self.defense_view.round is None:
+            self.defense_view.start(self.controller)
+        self.defense_view.round.update(dt, self._receive_defense_hit)
+        if self.defense_view.round.finished:
+            self.controller.finish_defense()
+            self.defense_view.round = None
+            self._refresh_dialogue()
+
+    def _update_player_attack(self, dt):
+        """Entrega a precisão pronta às regras e toca o feedback só no primeiro resultado."""
+        result = self.attack_view.update(dt)
+        if result is not None and self.controller.resolve_attack(result):
+            self.sounds.play(
+                "success" if self.controller.attack_damage > 0 else "error"
+            )
+            self._refresh_dialogue()
+
     def _text(self, surface, text, position, size=22, color=theme.WHITE):
+        """Desenha um rótulo com uma fonte reutilizada do cache."""
         surface.blit(self.fonts.get_font(size).render(text, False, color), position)
 
     def _draw_enemy(self, surface):
+        """Encaixa a figura e apresenta os dados complementares da ação atual."""
         area = self.layout.enemy_rect
         frame = pygame.Rect(0, 0, 460, 164)
         frame.center = (area.centerx, area.centery - 4)
@@ -297,11 +318,10 @@ class BattleScreen:
             frame.size = (440, 112)
             frame.center = (area.centerx, 104)
         self.enemy_frame = self.enemy_sprite.draw(surface, frame)
-        for text, y, size, color in (
-            (self.controller.enemy_name, frame.bottom + 8, 18, theme.WHITE),
-        ):
-            label = self.fonts.get_font(size).render(text, False, color)
-            surface.blit(label, label.get_rect(midtop=(area.centerx, y)))
+        label = self.fonts.get_font(18).render(
+            self.controller.enemy_name, False, theme.WHITE
+        )
+        surface.blit(label, label.get_rect(midtop=(area.centerx, frame.bottom + 8)))
         if self.act_open:
             progress = f"CONVENCIMENTO: {self.controller.act_score}%"
             if self.controller.act_convinced:
@@ -332,6 +352,7 @@ class BattleScreen:
             )
 
     def _draw_dialogue(self, surface):
+        """Escolhe o conteúdo central: defesa, arma, mochila ou texto."""
         if self.controller.state == BattleState.ENEMY_ATTACK:
             self.defense_view.draw(surface)
             return
@@ -383,6 +404,7 @@ class BattleScreen:
             )
 
     def _draw_status(self, surface):
+        """Mostra HP e status sem modificar os dados do jogador."""
         data = self.controller
         area = self.layout.status_rect
         self._text(surface, data.player_name, (area.x, area.y), size=20)
@@ -402,6 +424,7 @@ class BattleScreen:
         )
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         surface.fill(theme.BLACK)
         if self.controller.state == BattleState.DEFEAT:
             heading = "DERROTA | ESC / DIREITO: ESCOLHER OUTRO INIMIGO"

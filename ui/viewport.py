@@ -15,6 +15,7 @@ class Viewport:
         self.resize(window_size)
 
     def resize(self, window_size):
+        """Recalcula escala e faixas externas, preservando a proporção lógica."""
         width, height = window_size
         scale = min(width / self.logical_size[0], height / self.logical_size[1])
         size = (
@@ -38,6 +39,7 @@ class Viewport:
         )
 
     def present(self, window):
+        """Amplia a tela lógica, centraliza na janela e publica o frame."""
         window.fill(theme.BLACK)
         # Nearest-neighbor preserva bordas duras da fonte e da futura pixel art.
         scaled = pygame.transform.scale(self.canvas, self.display_rect.size)

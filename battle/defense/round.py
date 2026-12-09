@@ -14,6 +14,8 @@ PATTERNS = {
 
 
 class DefenseRound:
+    """Coordena preparação, coração, padrão, subpassos e término da defesa."""
+
     introduction = 0.8
 
     def __init__(
@@ -39,6 +41,7 @@ class DefenseRound:
         self.finished = False
 
     def update(self, dt, on_hit):
+        """Avança preparação e defesa; on_hit informa se o jogador sobreviveu."""
         remaining = max(0, dt)
         while remaining > 0 and not self.finished:
             step = min(remaining, 1 / 120)

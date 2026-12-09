@@ -16,6 +16,8 @@ from battle.attacks.base import (
 
 @dataclass
 class MagicTarget:
+    """Posição, tamanho e deslocamento horizontal de um alvo do cajado."""
+
     x: float
     y: float
     radius: float
@@ -26,6 +28,8 @@ class MagicTarget:
 
 @dataclass
 class MagicProjectile:
+    """Posição, velocidade e resultado individual de um tiro do cajado."""
+
     position: pygame.Vector2
     velocity: pygame.Vector2
     score: float = 0
@@ -34,6 +38,8 @@ class MagicProjectile:
 
 
 class StaffAttack(PlayerAttack):
+    """Três tiros independentes em cinco alvos, com bônus por alvos diferentes."""
+
     title = "CAJADO"
     controls = "A/D OU ESQUERDA/DIREITA: MOVER | ENTER: DISPARAR"
     shot_count = 3
@@ -60,6 +66,7 @@ class StaffAttack(PlayerAttack):
             )
 
     def fire(self):
+        """Confirma a tentativa uma vez; a arma resolve agora ou após o voo."""
         if self.fired:
             return
         self.fired = True
@@ -72,6 +79,7 @@ class StaffAttack(PlayerAttack):
         ]
 
     def update_motion(self, dt):
+        """Atualiza posições e acertos da arma no subpasso atual."""
         for target in self.targets:
             target.x = reflected_position(
                 target.start_x,
@@ -101,6 +109,7 @@ class StaffAttack(PlayerAttack):
             )
 
     def _advance_projectile(self, projectile, dt):
+        """Resolve o primeiro alvo cruzado ou marca erro ao sair da arena."""
         previous = projectile.position.copy()
         projectile.position += projectile.velocity * dt
         # De baixo para cima: o primeiro alvo cruzado absorve o projétil.
@@ -125,6 +134,7 @@ class StaffAttack(PlayerAttack):
             projectile.finished = True
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         for target in self.targets:
             color = BLUE if target.flash_time > 0 else WHITE
             pygame.draw.ellipse(
@@ -143,6 +153,7 @@ class StaffAttack(PlayerAttack):
             )
 
     def debug_regions(self):
+        """Expõe nomes, retângulos e dados simples para a inspeção F3."""
         regions = super().debug_regions()
         regions.append(
             (

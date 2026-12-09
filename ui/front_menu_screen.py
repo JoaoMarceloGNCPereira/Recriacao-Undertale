@@ -89,14 +89,17 @@ class FrontMenuScreen:
         return None
 
     def update(self, dt):
+        """Avança timers e movimento usando dt em segundos, sem bloquear os eventos."""
         for button in self.buttons:
             button.update(dt)
 
     def _center_text(self, surface, text, y, size, color=theme.WHITE):
+        """Centraliza um rótulo sem alterar a geometria dos botões."""
         label = self.fonts.get_font(size).render(text, False, color)
         surface.blit(label, label.get_rect(midtop=(320, y)))
 
     def draw(self, surface, music_volume, effects_volume, window_size):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         surface.fill(theme.BLACK)
         title = {
             Scene.TITLE: GAME_TITLE,
@@ -131,6 +134,7 @@ class FrontMenuScreen:
         self._center_text(surface, hint, 452, 11, theme.MUTED)
 
     def debug_regions(self):
+        """Expõe nomes, retângulos e dados simples para a inspeção F3."""
         regions = []
         for index, button in enumerate(self.buttons):
             regions.append(

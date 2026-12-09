@@ -108,7 +108,7 @@ debug/                     Inspetor visual de leitura
 scripts/                   Preparação do ambiente e ACT de terminal
 tests/                     Testes automáticos e verificações manuais
 docs/                      Guias de estudo e apresentação
-legacy/                    Protótipos antigos fora da execução atual
+legacy/                    Localização do snapshot dos protótipos retirados
 assets/, soundtrack/       Efeitos e músicas
 ```
 
@@ -128,8 +128,10 @@ A interface descreve a intenção com `MenuCommand`; o jogo executa uma
   máscara da imagem e personalidade compartilhada.
 - [Fechamento funcional e executável](docs/completion.md): rendição por força,
   verificação do pacote e geração da versão Windows.
-- [Protótipos históricos](legacy/README.md): referências que não são importadas
-  pelo jogo.
+- [Organização atual](docs/current_architecture.md): mapa do código, docstrings,
+  partes retiradas e verificação da preservação dos registros de progresso.
+- [Protótipos históricos](legacy/README.md): localização do snapshot e dos arquivos
+  retirados da execução atual.
 
 ## Verificar
 
@@ -164,7 +166,7 @@ Black é opcional e não é necessário para jogar:
 .\.venv\Scripts\python.exe -m black --check .
 ```
 
-A configuração em `pyproject.toml` exclui `legacy/` e o ambiente virtual.
+A configuração em `pyproject.toml` exclui o ambiente virtual.
 As classes usam `PascalCase`; funções, variáveis e arquivos ativos seguem
 `snake_case`. `Main.py` permanece como ponto de entrada conhecido.
 

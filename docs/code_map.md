@@ -1,5 +1,8 @@
 # Mapa do código e guia da limpeza
 
+> Para a limpeza final após concluir o jogo, consulte
+> [Organização atual](current_architecture.md). Este documento registra a etapa anterior.
+
 Este documento registra a refatoração anterior aos ataques. A etapa seguinte,
 já implementada, está em [Ataques do jogador](player_attacks.md): inclui dano,
 quatro armas e a vida do inimigo compartilhada com o ACT.

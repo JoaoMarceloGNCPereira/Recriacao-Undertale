@@ -8,6 +8,8 @@ from battle.attacks.base import PlayerAttack, WHITE, RED, precision
 
 
 class BowAttack(PlayerAttack):
+    """Mira por teclado com oscilação suave; o ponto desenhado determina o acerto."""
+
     title = "ARCO"
     controls = "SETAS / WASD: MIRAR | ENTER / ESPACO: DISPARAR"
     radius = 25
@@ -36,6 +38,7 @@ class BowAttack(PlayerAttack):
         )
 
     def fire(self):
+        """Confirma a tentativa uma vez; a arma resolve agora ou após o voo."""
         if self.fired:
             return
         self.update_aim()
@@ -44,6 +47,7 @@ class BowAttack(PlayerAttack):
         self.finish(precision(self.impact.distance_to(self.target), self.radius))
 
     def update_motion(self, dt):
+        """Atualiza posições e acertos da arma no subpasso atual."""
         if self.elapsed >= self.next_destination_time:
             margin = self.radius + 4
             self.destination = pygame.Vector2(
@@ -77,6 +81,7 @@ class BowAttack(PlayerAttack):
         self.update_aim()
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         for radius in (self.radius, 17, 9):
             pygame.draw.circle(surface, WHITE, self.target, radius, 2)
         pygame.draw.circle(surface, RED, self.target, 3)
@@ -88,6 +93,7 @@ class BowAttack(PlayerAttack):
             pygame.draw.line(surface, WHITE, (x, y - 13), (x, y + 13), 1)
 
     def debug_regions(self):
+        """Expõe nomes, retângulos e dados simples para a inspeção F3."""
         return super().debug_regions() + [
             (
                 "Bow aim",

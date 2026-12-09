@@ -15,6 +15,7 @@ from config import (
 
 
 def main():
+    """Interpreta argumentos, inicia Pygame e garante encerramento mesmo após erro."""
     parser = argparse.ArgumentParser(description="Prototipo da interface de batalha")
     parser.add_argument("--width", type=int, help="Largura inicial da janela em pixels")
     parser.add_argument("--height", type=int, help="Altura inicial da janela em pixels")

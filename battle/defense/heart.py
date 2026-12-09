@@ -4,6 +4,8 @@ import pygame
 
 
 class Heart:
+    """Movimento livre ou salto; limites da arena e timer de invulnerabilidade."""
+
     speed = 145
     radius = 5
     gravity = 650
@@ -20,6 +22,7 @@ class Heart:
             self.position.y = arena.bottom - self.radius
 
     def handle_event(self, event):
+        """Mantém teclas de movimento e aceita salto só quando está no chão."""
         if event.type == pygame.KEYUP:
             self.keys.discard(event.key)
         elif event.type == pygame.KEYDOWN:
@@ -33,6 +36,7 @@ class Heart:
                     self.vertical_speed = -self.jump_speed
 
     def update(self, dt):
+        """Aplica movimento normalizado ou gravidade e limita a posição à arena."""
         self.invulnerability = max(0, self.invulnerability - dt)
         horizontal = bool(self.keys & {pygame.K_RIGHT, pygame.K_d}) - bool(
             self.keys & {pygame.K_LEFT, pygame.K_a}
@@ -64,6 +68,7 @@ class Heart:
             self.vertical_speed = 0
 
     def draw(self, surface):
+        """Desenha o coração piscando enquanto está invulnerável."""
         if self.invulnerability > 0 and int(self.invulnerability * 14) % 2:
             return
         x, y = self.position

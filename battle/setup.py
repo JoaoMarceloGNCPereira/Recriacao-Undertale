@@ -4,6 +4,7 @@ from models.items import Backpack, ItemFactory
 
 
 def create_starting_backpack():
+    """Cria uma mochila nova com os presets da demonstração."""
     creator = ItemFactory()
     backpack = Backpack()
     backpack.add_item(creator.create_potion("healing", 10, 1, quantity=3))

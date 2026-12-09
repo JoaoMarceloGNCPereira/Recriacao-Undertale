@@ -1,27 +1,13 @@
 """Regras da batalha: menu, ACT, itens, dano e condições de vitória."""
 
-from enum import Enum, auto
-
+from battle.state import BattleState
+from battle.dialogue import build_dialogue_lines
 from battle.act_conversation import ActConversation
 from battle.setup import create_starting_backpack
 from models.entities import Player
 from models.items import Potion, Weapon
 from battle.enemies import ENEMIES
 from battle.damage import calculate_attack_damage
-
-
-class BattleState(Enum):
-    PLAYER_MENU = auto()
-    PLAYER_ATTACK = auto()
-    ATTACK_RESULT = auto()
-    ENEMY_ATTACK = auto()
-    DEFEAT = auto()
-    ACT_INPUT = auto()
-    ACT_WAITING = auto()
-    ACT_RESPONSE = auto()
-    ITEM_MENU = auto()
-    MERCY_MENU = auto()
-    VICTORY = auto()
 
 
 class BattleController:
@@ -40,7 +26,7 @@ class BattleController:
         self.enemy_theme = enemy_key
         self.player_name = "PLAYER"
         self.level = 1
-        self.player = Player(0, 0, 20, 20)
+        self.player = Player(current_hp=20, max_hp=20)
         self.backpack = create_starting_backpack()
         self.action = None
         self.act_conversation = (
@@ -53,6 +39,7 @@ class BattleController:
         self.act_convinced = False
         self.act_error = False
         self.act_has_response = False
+        # O resultado da interface é separado do dado do item ou da arma.
         self.item_action_succeeded = False
         self.attack_weapon = None
         self.attack_result = None
@@ -61,6 +48,7 @@ class BattleController:
         self.previous_pattern = None
         self.item_turn_spent = False
         self.act_turn_spent = False
+        # Estas duas marcações impedem cobrar uma defesa ao reler uma ação já paga.
 
     def select_action(self, action):
         """Abre uma ação somente a partir do menu principal da batalha."""
@@ -124,6 +112,7 @@ class BattleController:
             self.start_defense()
 
     def start_defense(self):
+        """Consome marcações de turno e transfere a entrada para a defesa."""
         if self.state in (BattleState.VICTORY, BattleState.DEFEAT):
             return
         self.action = None
@@ -143,6 +132,7 @@ class BattleController:
         return self.player.current_hp > 0
 
     def finish_defense(self):
+        """Devolve o menu apenas se a batalha ainda está na fase de defesa."""
         if self.state == BattleState.ENEMY_ATTACK:
             self.state = BattleState.PLAYER_MENU
             self.action = None
@@ -192,6 +182,7 @@ class BattleController:
         return False
 
     def finish_act_reading(self):
+        """Cobra defesa somente se a resposta lida ainda tem turno pendente."""
         self.act_has_response = False
         if self.act_error or self.mercy_available or not self.act_turn_spent:
             self.state = BattleState.ACT_INPUT
@@ -199,6 +190,7 @@ class BattleController:
             self.start_defense()
 
     def return_to_menu(self):
+        """Respeita fases obrigatórias e encaminha ações já gastas para a defesa."""
         if self.state in (
             BattleState.VICTORY,
             BattleState.ATTACK_RESULT,
@@ -219,6 +211,7 @@ class BattleController:
 
     @property
     def mercy_available(self):
+        """Libera misericórdia por conversa ou força somente no encontro ativo."""
         return (
             (self.act_convinced or self.surrender_by_strength)
             and self.enemy.current_hp > 0
@@ -249,6 +242,7 @@ class BattleController:
         return self._use_potion(item)
 
     def _toggle_equipped_weapon(self, weapon):
+        """Alterna o objeto equipado e descreve o resultado sem copiar a arma."""
         if not self.backpack.equip_weapon(weapon):
             return "Nao e possivel equipar uma arma quebrada."
         self.item_action_succeeded = True
@@ -279,69 +273,5 @@ class BattleController:
 
     @property
     def dialogue_lines(self):
-        plural = self.enemy_theme == "knight"
-        if self.state == BattleState.DEFEAT:
-            return (
-                "* Voce foi derrotado.",
-                "Esc ou botao direito: escolher outro inimigo.",
-            )
-        if self.state == BattleState.ENEMY_ATTACK:
-            return ("* Desvie dos ataques!",)
-        if self.state == BattleState.PLAYER_MENU:
-            if self.mercy_available:
-                if self.surrender_by_strength and not self.act_convinced:
-                    return (
-                        f"* {self.enemy_name} {'reconhecem' if plural else 'reconhece'} sua forca.",
-                        "* MERCY disponivel: poupar ou continuar lutando.",
-                    )
-                return (
-                    f"* {self.enemy_name} {'aceitaram' if plural else 'aceitou'} parar de lutar.",
-                    "* MERCY esta disponivel para poupar.",
-                )
-            return (
-                f"* {self.enemy_name} {'observam' if plural else 'observa'} voce.",
-                "* Escolha uma acao.",
-            )
-        if self.state == BattleState.VICTORY:
-            if self.victory_reason == "defeated":
-                return (
-                    "* Voce venceu!",
-                    f"{self.enemy_name} {'foram derrotados' if plural else 'foi derrotado'}.",
-                    "Vitoria por combate.",
-                )
-            return (
-                "* Voce venceu!",
-                f"{self.enemy_name} {'foram poupados' if plural else 'foi poupado'}.",
-                "Vitoria pacifica.",
-            )
-        if self.state == BattleState.MERCY_MENU:
-            if self.mercy_available:
-                return (
-                    f"* Poupar {self.enemy_name}",
-                    "Enter ou clique no painel para confirmar.",
-                )
-            return (
-                "* Ainda nao e possivel poupar.",
-                (
-                    "Converse no ACT ou reduza a vida do inimigo."
-                    if self.surrender_hp_ratio > 0
-                    else f"Converse com {self.enemy_name} no ACT primeiro."
-                ),
-            )
-        if self.state == BattleState.ITEM_MENU:
-            return ("* Mochila",)
-        if self.state == BattleState.ACT_INPUT:
-            return (
-                f"* {self.enemy_name} {'esperam' if plural else 'espera'} sua mensagem.",
-                "Digite na barra abaixo e pressione Enter.",
-            )
-        if self.state == BattleState.ACT_WAITING:
-            return (
-                f"* Aguardando {self.enemy_name}...",
-                "Voce pode voltar ao menu enquanto espera.",
-            )
-        if self.state == BattleState.ACT_RESPONSE:
-            return (self.act_text,)
-        if self.state in (BattleState.PLAYER_ATTACK, BattleState.ATTACK_RESULT):
-            return (f"* FIGHT: {self.backpack.attack_type.upper()}",)
-        return ("* Escolha uma acao.",)
+        """Texto do estado atual; a montagem fica isolada em battle/dialogue.py."""
+        return build_dialogue_lines(self)

@@ -8,6 +8,8 @@ from battle.defense.geometry import WHITE, WARNING, draw_sword
 
 
 class SwordVolley(DefensePattern):
+    """Espadas percorrem faixas sorteadas, deixando passagens livres."""
+
     name = "RAJADA DE ESPADAS"
 
     def __init__(self, arena, random_source):
@@ -16,6 +18,7 @@ class SwordVolley(DefensePattern):
         self.next_wave = 0
 
     def step(self, dt, heart):
+        """Produz movimento e obstáculos do padrão neste instante, sem alterar HP."""
         if self.elapsed >= self.next_wave:
             self.next_wave = self.elapsed + 2.3
             # Uma faixa vazia garante uma passagem em cada onda.
@@ -32,11 +35,14 @@ class SwordVolley(DefensePattern):
         ]
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         for segment in self.segments:
             draw_sword(surface, segment.start, segment.end)
 
 
 class SwingingSwords(DefensePattern):
+    """Lâminas oscilantes em pivôs laterais que também sobem e descem."""
+
     name = "LAMINAS GIRATORIAS"
 
     def __init__(self, arena, random_source):
@@ -44,6 +50,7 @@ class SwingingSwords(DefensePattern):
         self.phase = self.random.uniform(0, math.tau)
 
     def step(self, dt, heart):
+        """Produz movimento e obstáculos do padrão neste instante, sem alterar HP."""
         for side in (-1, 1):
             x = self.arena.left + 12 if side == -1 else self.arena.right - 12
             y = (
@@ -58,6 +65,7 @@ class SwingingSwords(DefensePattern):
             self.segment(pivot, pivot + direction * 205, 5)
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         for segment in self.segments:
             draw_sword(surface, segment.start, segment.end)
 
@@ -73,6 +81,8 @@ class TravelingSword:
 
 
 class EmbeddedSwords(DefensePattern):
+    """Espadas atravessam a arena e param na parede oposta até o fim da fase."""
+
     name = "ESPADAS FINCADAS"
     duration = 9
     warning_duration = 0.7
@@ -87,35 +97,10 @@ class EmbeddedSwords(DefensePattern):
         self.total = self.random.choice((6, 7))
 
     def step(self, dt, heart):
+        """Produz movimento e obstáculos do padrão neste instante, sem alterar HP."""
         if len(self.swords) < self.total and self.elapsed >= self.next_sword:
             self.next_sword = self.elapsed + self.spawn_interval
-            side = self.random.choice(("left", "right", "top", "bottom"))
-            if side in ("left", "right"):
-                origin = pygame.Vector2(
-                    self.arena.left if side == "left" else self.arena.right,
-                    self.random.uniform(self.arena.top + 20, self.arena.bottom - 20),
-                )
-                destination = pygame.Vector2(
-                    self.arena.right if side == "left" else self.arena.left,
-                    self.random.uniform(self.arena.top + 15, self.arena.bottom - 15),
-                )
-            else:
-                origin = pygame.Vector2(
-                    self.random.uniform(self.arena.left + 20, self.arena.right - 20),
-                    self.arena.top if side == "top" else self.arena.bottom,
-                )
-                destination = pygame.Vector2(
-                    self.random.uniform(self.arena.left + 15, self.arena.right - 15),
-                    self.arena.bottom if side == "top" else self.arena.top,
-                )
-            self.swords.append(
-                TravelingSword(
-                    origin,
-                    destination,
-                    self.elapsed,
-                    self.random.uniform(*self.length_range),
-                )
-            )
+            self._spawn_sword()
         for sword in self.swords:
             age = self.elapsed - sword.born
             if age < self.warning_duration:
@@ -131,7 +116,38 @@ class EmbeddedSwords(DefensePattern):
             tail = tip - direction * sword.length
             self.segment(tail, tip, 5, WHITE)
 
+    def _spawn_sword(self):
+        """Sorteia origem, parede oposta e tamanho; mantém fixa a trajetória da nova espada."""
+        side = self.random.choice(("left", "right", "top", "bottom"))
+        if side in ("left", "right"):
+            origin = pygame.Vector2(
+                self.arena.left if side == "left" else self.arena.right,
+                self.random.uniform(self.arena.top + 20, self.arena.bottom - 20),
+            )
+            destination = pygame.Vector2(
+                self.arena.right if side == "left" else self.arena.left,
+                self.random.uniform(self.arena.top + 15, self.arena.bottom - 15),
+            )
+        else:
+            origin = pygame.Vector2(
+                self.random.uniform(self.arena.left + 20, self.arena.right - 20),
+                self.arena.top if side == "top" else self.arena.bottom,
+            )
+            destination = pygame.Vector2(
+                self.random.uniform(self.arena.left + 15, self.arena.right - 15),
+                self.arena.bottom if side == "top" else self.arena.top,
+            )
+        self.swords.append(
+            TravelingSword(
+                origin,
+                destination,
+                self.elapsed,
+                self.random.uniform(*self.length_range),
+            )
+        )
+
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         for segment in self.segments:
             if segment.active:
                 draw_sword(surface, segment.start, segment.end)

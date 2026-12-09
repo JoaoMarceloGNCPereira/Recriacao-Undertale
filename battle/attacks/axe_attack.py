@@ -6,6 +6,8 @@ from battle.attacks.base import PlayerAttack, WHITE, RED, precision, reflected_p
 
 
 class AxeAttack(PlayerAttack):
+    """Lançamento horizontal giratório; precisão é medida na chegada ao alvo."""
+
     title = "MACHADO"
     controls = "W/S OU CIMA/BAIXO: MOVER | ENTER / ESPACO: LANCAR"
     flight_speed = 420
@@ -26,9 +28,11 @@ class AxeAttack(PlayerAttack):
         )
 
     def fire(self):
+        """Confirma a tentativa uma vez; a arma resolve agora ou após o voo."""
         self.fired = True
 
     def update_motion(self, dt):
+        """Atualiza posições e acertos da arma no subpasso atual."""
         self.target_y = reflected_position(
             self.rect.centery,
             self.target_speed,
@@ -53,6 +57,7 @@ class AxeAttack(PlayerAttack):
                 )
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         x, y = round(self.target_x), round(self.target_y)
         pygame.draw.line(
             surface,
@@ -66,6 +71,7 @@ class AxeAttack(PlayerAttack):
         surface.blit(rotated, rotated.get_rect(center=self.position))
 
     def debug_regions(self):
+        """Expõe nomes, retângulos e dados simples para a inspeção F3."""
         return super().debug_regions() + [
             (
                 "Axe",

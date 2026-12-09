@@ -30,14 +30,17 @@ class InventoryView:
 
     @property
     def page_index(self):
+        """Calcula a página que contém a seleção atual da mochila."""
         return self.selected_index // self.rows_per_page
 
     def flash(self, item, success):
+        """Inicia um destaque temporário; update() controla seu término."""
         self.flash_item = item
         self.flash_success = success
         self.flash_time = 0.18
 
     def update(self, dt):
+        """Avança timers e movimento usando dt em segundos, sem bloquear os eventos."""
         self.flash_time = max(0, self.flash_time - dt)
         if self.flash_time == 0:
             self.flash_item = None
@@ -47,6 +50,7 @@ class InventoryView:
         self.selected_index = max(0, min(self.selected_index, len(backpack.items) - 1))
 
     def change_page(self, direction, backpack):
+        """Muda a seleção de página sem ultrapassar as entradas da mochila."""
         last_page = max(0, (len(backpack.items) - 1) // self.rows_per_page)
         page = max(0, min(last_page, self.page_index + direction))
         row = self.selected_index % self.rows_per_page
@@ -98,6 +102,7 @@ class InventoryView:
         return None
 
     def _fit_text(self, text, font, width):
+        """Abrevia a apresentação para caber, preservando o nome original."""
         if theme.measure_text(font, text) <= width:
             return text
         while text and theme.measure_text(font, text + "...") > width:
@@ -105,6 +110,7 @@ class InventoryView:
         return text + "..."
 
     def draw(self, surface, backpack):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         self.keep_selection_in_bounds(backpack)
         previous_clip = surface.get_clip()
         surface.set_clip(self.rect.clip(previous_clip))
@@ -169,6 +175,7 @@ class InventoryView:
         )
 
     def _draw_page_navigation(self, surface, backpack, hint_font):
+        """Mostra controles de página apenas quando há entradas nessa direção."""
         footer_y = self.rect.bottom - hint_font.get_linesize()
         theme.draw_spaced_text(
             surface,

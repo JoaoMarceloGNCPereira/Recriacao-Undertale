@@ -16,6 +16,7 @@ class TextInput:
         self.cursor_time = 0
 
     def clear(self):
+        """Descarta o conteúdo anterior e reinicia seus timers de apresentação."""
         self.text = ""
         self.cursor_time = 0
 
@@ -36,9 +37,11 @@ class TextInput:
         return None
 
     def update(self, dt):
+        """Atualiza o piscar do cursor em um ciclo de um segundo."""
         self.cursor_time = (self.cursor_time + dt) % 1
 
     def draw(self, surface, enabled=True):
+        """Mostra o final do texto que cabe no campo e preserva o rascunho completo."""
         color = theme.YELLOW if enabled else theme.MUTED
         pygame.draw.rect(surface, theme.BLACK, self.rect)
         pygame.draw.rect(surface, color, self.rect, 1)

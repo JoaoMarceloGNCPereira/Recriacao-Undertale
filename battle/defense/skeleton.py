@@ -6,6 +6,8 @@ from battle.defense.geometry import Projectile, BLUE, WHITE, WARNING
 
 
 class BoneTunnel(DefensePattern):
+    """Pares de ossos móveis delimitam aberturas com variação limitada."""
+
     name = "CORREDOR DE OSSOS"
     duration = 9
     movement_speed = 155
@@ -19,6 +21,7 @@ class BoneTunnel(DefensePattern):
         self.gap_center = arena.centery
 
     def step(self, dt, heart):
+        """Produz movimento e obstáculos do padrão neste instante, sem alterar HP."""
         if self.elapsed >= self.next_gate:
             self.next_gate = self.elapsed + self.gate_interval
             self.gap_center += self.random.uniform(-28, 28)
@@ -38,6 +41,7 @@ class BoneTunnel(DefensePattern):
         ]
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         super().draw(surface)
         for segment in self.segments:
             for point in (segment.start, segment.end):
@@ -46,6 +50,8 @@ class BoneTunnel(DefensePattern):
 
 
 class StaffBarrage(DefensePattern):
+    """Cajado seguidor que executa exatamente três rajadas de cinco tiros."""
+
     name = "CAJADO DO ARQUIMAGO"
     duration = 8.5
 
@@ -57,6 +63,7 @@ class StaffBarrage(DefensePattern):
         self.offset = self.random.uniform(-20, 20)
 
     def step(self, dt, heart):
+        """Produz movimento e obstáculos do padrão neste instante, sem alterar HP."""
         if self.shots < 3:
             self.staff_x += max(
                 -85 * dt, min(85 * dt, heart.position.x + self.offset - self.staff_x)
@@ -77,6 +84,7 @@ class StaffBarrage(DefensePattern):
                 self.offset = self.random.uniform(-20, 20)
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         super().draw(surface)
         x = round(self.staff_x)
         pygame.draw.line(
@@ -88,6 +96,8 @@ class StaffBarrage(DefensePattern):
 
 
 class MagicBeams(DefensePattern):
+    """Ondas de dois ou três feixes, com aviso visual antes do dano."""
+
     name = "FEIXES ARCANOS"
     duration = 9
 
@@ -97,32 +107,10 @@ class MagicBeams(DefensePattern):
         self.beams = []
 
     def step(self, dt, heart):
+        """Produz movimento e obstáculos do padrão neste instante, sem alterar HP."""
         if self.elapsed >= self.next_wave:
             self.next_wave = self.elapsed + 2.0
-            self.beams.clear()
-            # Dois ou três por onda; faixas distintas evitam feixes sobrepostos.
-            vertical_count, horizontal_count = self.random.choice(
-                ((2, 0), (0, 2), (1, 1), (2, 1), (1, 2))
-            )
-            for vertical, count, lanes in (
-                (True, vertical_count, 4),
-                (False, horizontal_count, 3),
-            ):
-                for lane in self.random.sample(range(lanes), count):
-                    fraction = (lane + self.random.uniform(0.4, 0.6)) / lanes
-                    if vertical:
-                        coordinate = self.arena.left + self.arena.width * fraction
-                        start, end = (coordinate, self.arena.top), (
-                            coordinate,
-                            self.arena.bottom,
-                        )
-                    else:
-                        coordinate = self.arena.top + self.arena.height * fraction
-                        start, end = (self.arena.left, coordinate), (
-                            self.arena.right,
-                            coordinate,
-                        )
-                    self.beams.append((start, end, self.elapsed))
+            self._spawn_wave()
         for start, end, born in self.beams:
             age = self.elapsed - born
             if age < 0.85:
@@ -130,8 +118,37 @@ class MagicBeams(DefensePattern):
             elif age < 1.3:
                 self.segment(start, end, 24, BLUE)
 
+    def _spawn_wave(self):
+        """Sorteia orientações e faixas distintas para a próxima onda de feixes."""
+        self.beams.clear()
+        # Dois ou três por onda; faixas distintas evitam feixes sobrepostos.
+        vertical_count, horizontal_count = self.random.choice(
+            ((2, 0), (0, 2), (1, 1), (2, 1), (1, 2))
+        )
+        for vertical, count, lanes in (
+            (True, vertical_count, 4),
+            (False, horizontal_count, 3),
+        ):
+            for lane in self.random.sample(range(lanes), count):
+                fraction = (lane + self.random.uniform(0.4, 0.6)) / lanes
+                if vertical:
+                    coordinate = self.arena.left + self.arena.width * fraction
+                    start, end = (coordinate, self.arena.top), (
+                        coordinate,
+                        self.arena.bottom,
+                    )
+                else:
+                    coordinate = self.arena.top + self.arena.height * fraction
+                    start, end = (self.arena.left, coordinate), (
+                        self.arena.right,
+                        coordinate,
+                    )
+                self.beams.append((start, end, self.elapsed))
+
 
 class SeekingEnergy(DefensePattern):
+    """Direção suavizada e velocidade desejada maior quando distante do coração."""
+
     name = "ENERGIA PERSEGUIDORA"
     duration = 9
     near_speed = 70
@@ -144,6 +161,7 @@ class SeekingEnergy(DefensePattern):
         self.spawned = 0
 
     def step(self, dt, heart):
+        """Produz movimento e obstáculos do padrão neste instante, sem alterar HP."""
         desired = 3 if self.elapsed < 4.5 else 4
         while self.spawned < desired:
             x = self.arena.left + (self.spawned + 1) * self.arena.width / 5

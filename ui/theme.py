@@ -19,12 +19,14 @@ WORD_SPACING = 3  # Pixels extras em cada espaço, além do espaço da própria 
 
 
 def measure_text(font, text):
+    """Mede a largura incluindo o espaço adicional entre palavras."""
     return sum(font.size(word)[0] for word in text.split(" ")) + text.count(" ") * (
         font.size(" ")[0] + WORD_SPACING
     )
 
 
 def draw_spaced_text(surface, font, text, position, color=WHITE):
+    """Desenha usando o mesmo espaçamento extra da quebra de linhas."""
     x, y = position
     for word in text.split(" "):
         surface.blit(font.render(word, False, color), (x, y))
@@ -38,6 +40,7 @@ class FontCache:
         self._fonts = {}
 
     def get_font(self, size):
+        """Carrega uma fonte por tamanho e reutiliza o objeto nos próximos frames."""
         if size not in self._fonts:
             path = resource_path("determination.ttf")
             self._fonts[size] = pygame.font.Font(

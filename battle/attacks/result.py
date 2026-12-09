@@ -12,6 +12,7 @@ class AttackResult:
 
     @property
     def accuracy(self):
+        """Média das pontuações, incluindo erros como zero."""
         return sum(self.scores) / len(self.scores)
 
     @property

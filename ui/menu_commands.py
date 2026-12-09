@@ -5,6 +5,8 @@ from enum import StrEnum
 
 
 class MenuAction(StrEnum):
+    """Opções nomeadas dos menus, independentes da ordem dos botões."""
+
     START_GAME = "start_game"
     OPEN_SETTINGS = "open_settings"
     RETURN_TO_TITLE = "return_to_title"

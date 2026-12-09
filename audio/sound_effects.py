@@ -75,11 +75,13 @@ class SoundEffects:
             self.sounds.clear()  # Sem dispositivo de áudio, o jogo continua silencioso.
 
     def set_volume(self, volume):
+        """Limita o volume a 0–1 e o aplica aos recursos de áudio carregados."""
         self.volume = max(0, min(1, volume))
         for sound in self.sounds.values():
             sound.set_volume(self.volume)
 
     def play(self, name):
+        """Toca um efeito em background; ausência de áudio não impede jogar."""
         sound = self.sounds.get(name)
         if sound is not None and pygame.mixer.get_init() is not None:
             try:

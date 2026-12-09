@@ -16,6 +16,7 @@ class Panel:
 
     @property
     def content_rect(self):
+        """Área interna após descontar padding e borda em todos os lados."""
         inset = self.padding + self.border_width
         return self.rect.inflate(-2 * inset, -2 * inset)
 
@@ -37,6 +38,7 @@ class Panel:
         ]
 
     def draw(self, surface):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         pygame.draw.rect(surface, theme.BLACK, self.rect)
         if self.border_width:
             pygame.draw.rect(surface, self.border_color, self.rect, self.border_width)

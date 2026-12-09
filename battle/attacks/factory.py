@@ -7,6 +7,7 @@ from battle.attacks.staff_attack import StaffAttack
 
 
 def create_attack(weapon_type, rect):
+    """Seleciona o minijogo pelo tipo da arma; não calcula o dano."""
     attacks = {
         "sword": SwordAttack,
         "bow": BowAttack,

@@ -5,6 +5,8 @@ from app_paths import resource_path
 
 
 class EnemySprite:
+    """Carrega a figura e reutiliza versões escaladas sem distorção."""
+
     files = {"frog": "img.png", "skeleton": "img_1.png", "knight": "img_2.png"}
 
     def __init__(self, enemy_key):

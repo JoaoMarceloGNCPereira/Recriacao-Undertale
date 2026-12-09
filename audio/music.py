@@ -25,11 +25,13 @@ class MusicPlayer:
         self.volume = self.VOLUME
 
     def set_volume(self, volume):
+        """Limita o volume a 0–1 e o aplica aos recursos de áudio carregados."""
         self.volume = max(0, min(1, volume))
         if pygame.mixer.get_init() is not None:
             pygame.mixer.music.set_volume(self.volume)
 
     def play(self, theme):
+        """Troca a faixa só quando o tema muda e mantém loop entre ações."""
         if pygame.mixer.get_init() is None:
             return False
         if theme not in self.tracks:
@@ -58,6 +60,7 @@ class MusicPlayer:
         return True
 
     def stop(self):
+        """Interrompe a faixa atual ao fechar o jogo."""
         if pygame.mixer.get_init() is not None:
             pygame.mixer.music.stop()
         self.current_theme = None

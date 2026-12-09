@@ -22,15 +22,18 @@ class AttackView:
         self.result_time = 0
 
     def start(self, weapon_type):
+        """Prepara uma sessão visual usando os dados recebidos do controlador."""
         self.attack = create_attack(weapon_type, self.arena)
         self.result_time = 0
 
     def clear(self):
+        """Descarta o conteúdo anterior e reinicia seus timers de apresentação."""
         self.attack = None
         self.result_time = 0
 
     @property
     def can_cancel(self):
+        """Permite voltar somente antes de disparar ou resolver a tentativa."""
         return (
             self.attack is not None
             and not self.attack.fired
@@ -39,6 +42,7 @@ class AttackView:
 
     @property
     def can_finish(self):
+        """Libera continuação após o tempo mínimo de leitura do resultado."""
         return (
             self.attack is not None
             and self.attack.result is not None
@@ -46,6 +50,7 @@ class AttackView:
         )
 
     def update(self, dt):
+        """Avança timers e movimento usando dt em segundos, sem bloquear os eventos."""
         if self.attack is None:
             return None
         if self.attack.result is None:
@@ -55,6 +60,7 @@ class AttackView:
         return self.attack.result
 
     def draw(self, surface, damage):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         self.panel.draw(surface)
         if self.attack is None:
             return
@@ -96,6 +102,7 @@ class AttackView:
         )
 
     def debug_regions(self):
+        """Expõe nomes, retângulos e dados simples para a inspeção F3."""
         if self.attack is None:
             return []
         return [

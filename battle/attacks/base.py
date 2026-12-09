@@ -16,7 +16,11 @@ def precision(distance, tolerance):
 
 
 def reflected_position(start, speed, elapsed, lower, upper):
-    """Vai e volta entre limites, mesmo se um frame atravessar a extremidade."""
+    """Calcula ida e volta sem depender de detectar exatamente o frame da parede.
+
+    O período tem duas vezes a largura: a primeira metade avança e a segunda
+    retorna. O resto da divisão mantém a fase dentro desse período.
+    """
     span = upper - lower
     phase = (start - lower + speed * elapsed) % (2 * span)
     return lower + (phase if phase <= span else 2 * span - phase)
@@ -38,9 +42,11 @@ class PlayerAttack:
         self.held_keys = set()
 
     def release_controls(self):
+        """Limpa teclas mantidas ao pausar ou trocar de foco, evitando movimento preso."""
         self.held_keys.clear()
 
     def handle_event(self, event, mouse_position=None):
+        """Mantém movimento e confirma por nova pressão ou clique interno."""
         if self.result is not None:
             return
         if event.type == pygame.KEYUP:
@@ -57,6 +63,7 @@ class PlayerAttack:
 
     def update(self, dt):
         # Passos pequenos evitam projéteis atravessarem alvos em frames demorados.
+        """Divide dt em passos de até 1/120 s e encerra por tempo esgotado."""
         remaining = max(0, dt)
         while remaining > 0 and self.result is None:
             step = min(remaining, 1 / 120)
@@ -67,21 +74,26 @@ class PlayerAttack:
             remaining -= step
 
     def finish(self, *scores, target_hits=()):
+        """Guarda o resultado uma vez, limitando cada pontuação ao intervalo 0–1."""
         if self.result is None:
             self.result = AttackResult(
                 tuple(max(0.0, min(1.0, value)) for value in scores), target_hits
             )
 
     def fire(self):
+        """Contrato: subclasses iniciam ou resolvem seu próprio disparo."""
         raise NotImplementedError
 
     def update_motion(self, dt):
+        """Contrato: subclasses atualizam um único subpasso de movimento."""
         raise NotImplementedError
 
     def draw(self, surface):
+        """Contrato de desenho da arma ativa; o controlador calcula o dano."""
         raise NotImplementedError
 
     def debug_regions(self):
+        """Expõe nomes, retângulos e dados simples para a inspeção F3."""
         return [
             (
                 type(self).__name__,

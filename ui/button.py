@@ -7,6 +7,7 @@ from ui.panel import Panel
 
 
 def draw_heart(surface, position, color=theme.RED, size=14):
+    """Desenha o marcador geométrico do menu com escala proporcional."""
     x, y = position
     points = [
         (0, 2),
@@ -36,19 +37,24 @@ class Button:
         self.flash_time = 0
 
     def flash(self):
+        """Inicia um destaque temporário; update() controla seu término."""
         self.flash_time = 0.18
 
     def update(self, dt):
+        """Avança timers e movimento usando dt em segundos, sem bloquear os eventos."""
         self.flash_time = max(0, self.flash_time - dt)
 
     @property
     def rect(self):
+        """Geometria compartilhada pelo desenho e pelo teste de clique."""
         return self.panel.rect
 
     def contains(self, position):
+        """Testa o mouse em coordenadas lógicas; None indica posição externa."""
         return position is not None and self.rect.collidepoint(position)
 
     def draw(self, surface, fonts, selected=False, available=False):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         color = (
             theme.MERCY_READY
             if available

@@ -9,9 +9,11 @@ class Backpack:
         self.equipped_weapon = None
 
     def add_item(self, item):
+        """Adiciona o objeto sem copiar seus atributos ou juntar entradas diferentes."""
         self.items.append(item)
 
     def remove_item(self, item):
+        """Remove a entrada e limpa a referência se ela era a arma equipada."""
         self.items.remove(item)
         if self.equipped_weapon is item:
             self.equipped_weapon = None
@@ -40,21 +42,10 @@ class Backpack:
 
     @property
     def attack_type(self):
+        """Escolhe o minijogo; ausência de arma utilizável usa a espada padrão."""
         if self.equipped_weapon is None or self.equipped_weapon.durability_ratio <= 0:
             return "sword"
         return self.equipped_weapon.weapon_type
-
-    def print_items(self):
-        for item in self.items:
-            print(item)
-
-
-# =======================
-#         ITEMS
-# =======================
-
-# The durability of an item goes from 0 - 1
-# Also, the rarity goes from 0 - 1, and it can be used as a multiplier for the item stats
 
 
 class Item:
@@ -85,13 +76,6 @@ class Item:
             return 0
         return max(0, min(1, self.durability / self.max_durability))
 
-    def print_stats(self):
-        print(self.name)
-        print(self.price)
-        print(self.durability, "/", self.max_durability)
-        print(self.rarity)
-        print(self.description)
-
 
 class Potion(Item):
     """Consumível que fornece cura e/ou bônus; o controlador aplica esses valores."""
@@ -116,13 +100,13 @@ class Potion(Item):
         self.strength_points = strength_points
         self.defense_points = defense_points
 
-    def print_stats(self):
-        super().print_stats()
-        print(self.healing_points, "/", self.strength_points, "/", self.defense_points)
-
 
 class Weapon(Item):
-    """Arma individual com durabilidade, tipo e parâmetros do futuro ataque."""
+    """Arma com durabilidade e dados de dano, independente do seu minijogo.
+
+    hit_chance/critical_chance são dados originais visíveis no inspetor. O combate
+    atual usa precisão do jogador e damage_multiplier, sem sortear esses campos.
+    """
 
     def __init__(
         self,
@@ -146,17 +130,6 @@ class Weapon(Item):
         self.critical_chance = critical_chance
         self.damage_multiplier = damage_multiplier
         self.weapon_type = weapon_type
-
-    def print_stats(self):
-        super().print_stats()
-        print(self.min_damage, "-", self.max_damage)
-        print(self.hit_chance, "-", self.critical_chance)
-        print(self.damage_multiplier)
-
-
-# ===================
-#   Items Creator
-# ===================
 
 
 class ItemFactory:
@@ -262,6 +235,7 @@ class ItemFactory:
         max_damage: float,
         min_damage: float,
     ):
+        """Cria Weapon de espada com parâmetros e multiplicador originais."""
         sword = Weapon(
             name,
             price,
@@ -287,6 +261,7 @@ class ItemFactory:
         max_damage: float,
         min_damage: float,
     ):
+        """Cria Weapon de arco; o tipo escolhe o minijogo, sem duplicar o modelo."""
         weapon = Weapon(
             name,
             price,
@@ -313,6 +288,7 @@ class ItemFactory:
         max_damage: float,
         min_damage: float,
     ):
+        """Cria Weapon de cajado com os mesmos campos de dano e durabilidade."""
         weapon = Weapon(
             name,
             price,

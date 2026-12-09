@@ -17,6 +17,7 @@ class ActionMenu:
 
     @property
     def selected_action(self):
+        """Rótulo da opção selecionada que será enviado ao controlador."""
         return self.buttons[self.selected_index].label
 
     def button_for_action(self, action):
@@ -27,6 +28,7 @@ class ActionMenu:
         raise ValueError(f"Acao de menu desconhecida: {action}")
 
     def handle_event(self, event, mouse_position=None):
+        """Recebe um evento sem bloquear e devolve uma escolha quando confirmada."""
         if event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_LEFT, pygame.K_a):
                 self.selected_index = (self.selected_index - 1) % len(self.buttons)
@@ -44,10 +46,12 @@ class ActionMenu:
         return None
 
     def update(self, dt):
+        """Avança timers e movimento usando dt em segundos, sem bloquear os eventos."""
         for button in self.buttons:
             button.update(dt)
 
     def draw(self, surface, fonts, mercy_available=False):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         for index, button in enumerate(self.buttons):
             button.draw(
                 surface,

@@ -6,9 +6,8 @@ from ai.enemy_chat import EnemyChatClient
 class Player:
     """Vida e bônus temporários de um jogador no encontro atual."""
 
-    def __init__(self, x, y, current_hp, max_hp):
-        self.x = x
-        self.y = y
+    def __init__(self, current_hp, max_hp):
+        """Guarda dados do encontro; a posição na arena pertence ao objeto Heart."""
         self.max_hp = max_hp
         self.current_hp = current_hp
         self.strength_bonus = 0
@@ -34,9 +33,6 @@ class Enemy:
                 self.name, self.personality, self.threshold
             )
         return self._chat_client
-
-    def attack(self):
-        pass
 
     def try_to_convince(self, player_message: str, current_hp=None, max_hp=None):
         """Metodo chamado quando o jogador usa o ACT e digita algo."""

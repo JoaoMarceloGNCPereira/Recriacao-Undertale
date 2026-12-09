@@ -9,6 +9,8 @@ DEFAULT_WINDOW_SIZE = (960, 720)
 
 
 class BattleLayout:
+    """Medidas da batalha em coordenadas lógicas, independentes da janela."""
+
     def __init__(self):
         self.enemy_rect = pygame.Rect(32, 24, 576, 208)
         self.dialogue_panel = Panel((32, 248, 576, 138), padding=12, border_width=4)

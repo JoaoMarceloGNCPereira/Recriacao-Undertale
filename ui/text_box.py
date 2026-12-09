@@ -25,6 +25,7 @@ class TextBox:
         self.set_text("")
 
     def _wrap_lines(self, text):
+        """Quebra texto pelo espaço disponível, respeitando palavras e novas linhas."""
         lines = []
         for paragraph in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
             line = ""
@@ -61,18 +62,21 @@ class TextBox:
 
     @property
     def page_text(self):
+        """Texto completo da página atual, antes do efeito progressivo."""
         return self.pages[self.page_index]
 
     @property
     def page_complete(self):
+        """Indica se todos os caracteres da página já ficaram visíveis."""
         return self.visible_characters >= len(self.page_text)
 
     @property
     def has_next_page(self):
+        """Indica se existe outra página além da atual."""
         return self.page_index + 1 < len(self.pages)
 
     def update(self, dt):
-        # dt está em segundos; a velocidade não depende da quantidade de frames.
+        """Revela caracteres pelo tempo decorrido, sem depender da taxa de frames."""
         self.visible_characters = min(
             len(self.page_text),
             self.visible_characters + self.characters_per_second * dt,
@@ -90,12 +94,14 @@ class TextBox:
         return False
 
     def previous_page(self):
+        """Volta uma página e a mostra completa para releitura."""
         if self.page_index > 0:
             self.page_index -= 1
             # Uma página já lida pode aparecer inteira ao voltar.
             self.visible_characters = float(len(self.page_text))
 
     def draw(self, surface, menu_active=False, footer_hint=None):
+        """Desenha o estado atual, sem aplicar dano ou avançar os timers."""
         previous_clip = surface.get_clip()
         surface.set_clip(self.rect.clip(previous_clip))
         visible_text = self.page_text[: int(self.visible_characters)]

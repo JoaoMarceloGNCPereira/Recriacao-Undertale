@@ -35,6 +35,7 @@ class ActConversation:
         return True
 
     def _request_enemy_response(self, message, current_hp, max_hp):
+        """Executa a chamada bloqueante na thread e entrega dados pela fila."""
         try:
             # Criar a IA só no primeiro envio permite abrir o jogo sem chave/rede.
             if self.enemy is None:
