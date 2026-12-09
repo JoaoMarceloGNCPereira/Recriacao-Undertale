@@ -54,7 +54,7 @@ class InteractionTests(unittest.TestCase):
         pygame.quit()
 
     def setUp(self):
-        self.app = GameApp((1280, 720))
+        self.app = GameApp((1280, 720), start_scene="battle")
 
     def key(self, key):
         self.app.process_event(pygame.event.Event(pygame.KEYDOWN, key=key))

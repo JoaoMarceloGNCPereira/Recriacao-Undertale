@@ -118,7 +118,7 @@ class InventoryAndMercyScreenTests(unittest.TestCase):
         pygame.quit()
 
     def setUp(self):
-        self.app = GameApp((1280, 720))
+        self.app = GameApp((1280, 720), start_scene="battle")
 
     def key(self, key):
         self.app.process_event(pygame.event.Event(pygame.KEYDOWN, key=key))
@@ -190,10 +190,14 @@ class InventoryAndMercyScreenTests(unittest.TestCase):
         self.assertEqual(self.app.controller.state, BattleState.MERCY_MENU)
         self.click(self.app.screen.dialogue.rect.center)
         self.assertEqual(self.app.controller.state, BattleState.VICTORY)
+        finished_controller = self.app.controller
         self.key(pygame.K_ESCAPE)
+        self.assertEqual(self.app.scene, "enemies")
+        finished_controller.select_action("ITEM")
+        self.assertEqual(finished_controller.state, BattleState.VICTORY)
         self.key(pygame.K_RETURN)
-        self.app.controller.select_action("ITEM")
-        self.assertEqual(self.app.controller.state, BattleState.VICTORY)
+        self.assertEqual(self.app.scene, "battle")
+        self.assertIsNot(self.app.controller, finished_controller)
         self.app.update(10)
         self.app.draw()
 

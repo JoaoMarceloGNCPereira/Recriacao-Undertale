@@ -35,10 +35,11 @@ class Enemy:
 
 
 class Frog(Enemy):
+  NAME = "Froggit"
 
   def __init__(self):
     super().__init__(
-        name="Froggit",
+        name=self.NAME,
         maxHp=100,
         personality=(
             "Você é um sapo assustado e simples. Você só quer pular por aí,"
@@ -50,25 +51,27 @@ class Frog(Enemy):
 
 
 class Skeleton(Enemy):
+  NAME = "Skeleton Mage"
 
   def __init__(self):
     super().__init__(
-        name="Sans-like Skeleton",
+        name=self.NAME,
         maxHp=120,
         personality=(
-            "Você é um esqueleto preguiçoso que prefere fazer piadas ruins do"
-            " que lutar. Você desiste se o jogador rir das suas piadas ou"
-            " demonstrar cansaço."
+            "Você é um esqueleto mago que usa magia e faz piadas ruins. "
+            "Prefere mostrar seus truques a lutar, mas protege seus amigos. "
+            "Pode desistir se o jogador apreciar sua magia ou rir das suas piadas."
         ),
         threshold=50,
     )
 
 
 class Knight(Enemy):
+  NAME = "Royal Knight"
 
   def __init__(self):
     super().__init__(
-        name="Royal Knight",
+        name=self.NAME,
         maxHp=180,
         personality=(
             "Você é um cavaleiro estrito e honrado da guarda real. Você leva seu"

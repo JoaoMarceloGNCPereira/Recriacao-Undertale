@@ -14,7 +14,7 @@ from game import GameApp
 def main():
     pygame.init()
     try:
-        app = GameApp()
+        app = GameApp(start_scene="battle")
         app.draw()
         app.process_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
         app.update(0.1)

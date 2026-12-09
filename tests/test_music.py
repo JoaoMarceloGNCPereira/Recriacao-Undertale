@@ -47,14 +47,14 @@ class MusicTests(unittest.TestCase):
                 music.play("menu")
             load.assert_called_once()
 
-    def test_opening_act_changes_theme_and_back_returns_to_menu(self):
-        app = GameApp()
-        self.assertEqual(app.music.current_theme, "menu")
+    def test_opening_act_and_returning_keeps_enemy_theme(self):
+        app = GameApp(start_scene="battle")
+        self.assertEqual(app.music.current_theme, "frog")
         app.screen.menu.selected_index = 1
         app.process_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
         self.assertEqual(app.music.current_theme, "frog")
         app.process_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
-        self.assertEqual(app.music.current_theme, "menu")
+        self.assertEqual(app.music.current_theme, "frog")
         app.process_event(pygame.event.Event(pygame.QUIT))
         self.assertFalse(pygame.mixer.music.get_busy())
 

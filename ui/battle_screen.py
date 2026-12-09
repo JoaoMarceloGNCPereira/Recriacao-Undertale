@@ -12,7 +12,7 @@ from sound_effects import SoundEffects
 
 
 class BattleScreen:
-    def __init__(self, controller):
+    def __init__(self, controller, sounds=None):
         self.controller = controller
         self.layout = BattleLayout()
         self.fonts = theme.FontBook()
@@ -24,7 +24,7 @@ class BattleScreen:
         self.text_input = TextInput(self.layout.act_input_rect, self.fonts.get(18))
         self.inventory = InventoryView(self.layout.inventory_panel.content_rect, self.fonts)
         self.waiting_time = 0
-        self.sounds = SoundEffects()
+        self.sounds = sounds if sounds is not None else SoundEffects()
         self._show_dialogue()
 
     @property
@@ -174,7 +174,7 @@ class BattleScreen:
         if self.controller.state == BattleState.MERCY_MENU:
             footer_hint = "ENTER: POUPAR | ESC / DIREITO: VOLTAR" if self.controller.mercy_available else "ESC / DIREITO: VOLTAR"
         elif self.controller.state == BattleState.VICTORY and self.dialogue.page_complete:
-            footer_hint = "BATALHA ENCERRADA | FECHE A JANELA PARA SAIR"
+            footer_hint = "ESC / DIREITO: ESCOLHER OUTRO INIMIGO"
         if self.controller.state == BattleState.ACT_INPUT:
             footer_hint = f"ENTER: ENVIAR | {len(self.text_input.text)}/{self.text_input.max_length} CARACTERES"
         elif self.controller.state == BattleState.ACT_WAITING:

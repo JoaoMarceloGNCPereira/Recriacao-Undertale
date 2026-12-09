@@ -244,7 +244,7 @@ Quando a resposta do ACT indica `convinced=True`, `mercy_available` passa a ser 
 
 Escolher MERCY abre uma confirmação. Enter, espaço ou clique no texto confirma e leva ao estado `VICTORY`. Antes de o inimigo aceitar parar, o painel explica que é necessário conversar; confirmar não encerra a luta. Um erro de rede posterior não retira uma aceitação que já foi conquistada.
 
-A vitória é terminal nesta versão: o jogador não pode consumir itens ou voltar à batalha pelo Esc. Feche e abra o jogo para começar outro encontro. Uma resposta de IA que chegue depois da vitória não reabre a batalha. Recompensas e a rendição por pouca vida ainda não fazem parte desta etapa.
+A vitória encerra aquele encontro: o jogador não pode consumir itens ou reabrir a batalha encerrada. Esc ou botão direito leva à seleção para iniciar outra batalha. Uma resposta de IA antiga não afeta um encontro novo. Recompensas e a rendição por pouca vida ainda não fazem parte desta etapa.
 
 ### Sua estrutura de itens foi mantida
 
@@ -334,14 +334,14 @@ Referência consultada: [documentação oficial do mixer do pygame-ce](https://p
 
 | Contexto | Faixa fornecida |
 |---|---|
-| Menu principal e vitória | 01 — Once Upon a Time |
+| Início, configurações e seleção | 01 — Once Upon a Time |
 | Froggit | 06 — Uwa!! So Temperate♫ |
 | Cavaleiro | 59 — Spider Dance |
 | Esqueleto | 46 — Spear of Justice |
 
-O mapeamento segue a escolha deste projeto, não os encontros dessas músicas no jogo original. Na interface atual, o menu principal usa 01; abrir ACT, ITEM, FIGHT ou MERCY usa o tema do inimigo atual, Froggit (06). Esc volta ao menu e à 01. Cavaleiro e esqueleto têm o mapeamento pronto, mas sua seleção na interface ainda é uma etapa futura.
+O mapeamento segue a escolha deste projeto, não os encontros dessas músicas no jogo original. Ao abrir uma batalha, seu tema fica em loop em todos os menus, inclusive o menu de ações e a vitória. Alternar entre ACT, FIGHT, ITEM e MERCY não troca nem reinicia a música. A faixa 01 retorna apenas ao sair do encontro para os menus iniciais.
 
-O campo `BattleController.enemy_theme` identifica o tema (`frog`, `knight` ou `skeleton`). `GameApp._sync_music()` escolhe entre o menu e esse tema. `MusicPlayer` guarda `current_theme`: se a faixa já é a correta, não recarrega nem reinicia. A troca tem uma entrada suave de 250 ms, sem `fadeout()` bloqueante. F3 não troca de faixa.
+O campo `BattleController.enemy_theme` identifica o tema (`frog`, `knight` ou `skeleton`). `GameApp._sync_music()` escolhe pela cena: batalha usa o tema do inimigo; as outras cenas usam o menu. `MusicPlayer` guarda `current_theme`: se a faixa já é a correta, não recarrega nem reinicia. A troca tem uma entrada suave de 250 ms, sem `fadeout()` bloqueante. F3 não troca de faixa.
 
 `MusicPlayer.VOLUME = 0.25` deixa o fundo abaixo dos efeitos (`SoundEffects.VOLUME = 0.45`). São controles separados; ajuste-os conforme o equipamento. A saída principal foi configurada para 44.100 Hz, 16 bits, estéreo.
 
@@ -352,3 +352,32 @@ O clique novo é [8bit Menu Highlight](https://opengameart.org/content/8bit-menu
 Para o executável futuro, além da fonte, inclua `--add-data "assets:assets"` e `--add-data "soundtrack:soundtrack"` no empacotamento. A configuração externa continua separada. O build ainda precisará ser validado em outra máquina.
 
 Referência: [documentação oficial de pygame.mixer.music](https://pyga.me/docs/ref/music.html). Os testes verificam o carregamento real dos quatro MP3s em áudio virtual, a coexistência com os efeitos, as trocas de contexto, a preservação da mesma faixa e arquivos ausentes/inválidos.
+
+## Início, configurações e escolha de inimigo
+
+O jogo agora abre no menu inicial. `GAME_TITLE`, em `ui/start_screen.py`, contém o título provisório. **Jogar** abre a tela centralizada de escolha entre sapo, cavaleiro e esqueleto. **Configurações** abre somente os ajustes essenciais.
+
+- Cima/baixo ou W/S selecionam opções; Enter, espaço ou clique confirmam.
+- Nas configurações, esquerda/direita ou os botões `-` e `+` ajustam o valor. Confirmar a linha também aumenta o valor ou passa ao próximo tamanho.
+- Os dois volumes variam de 0 a 100%, em passos de 5%. A alteração é imediata e acompanha as próximas batalhas.
+- Os tamanhos disponíveis vêm de `WINDOW_SIZES`, filtrados pelo tamanho do monitor. A janela também continua redimensionável pelas bordas; `--width` e `--height` ainda definem o tamanho inicial.
+- As opções ficam apenas em memória e voltam ao padrão ao fechar o programa. Não há arquivo de configuração salvo nesta etapa.
+- Esc ou botão direito volta dos menus iniciais ao título. Dentro da batalha, volta primeiro ao menu de ações; no menu de ações ou na vitória, sai para a seleção de inimigos.
+
+`GameApp.scene` diferencia `title`, `settings`, `enemies` e `battle`. Isso é separado de `BattleState`: por exemplo, `ACT_INPUT` é um estado interno da cena de batalha. `StartScreen` reutiliza o componente `Button` nas três telas iniciais.
+
+`battle/enemies.py` reúne as três classes existentes e os rótulos para seleção. O controlador recebe `enemy_key`, pega o nome da classe (`NAME`) e fornece sua fábrica ao `ActChat`. A IA continua sendo criada somente no primeiro envio. O esqueleto agora tem nome e personalidade de mago, conforme a proposta do projeto.
+
+Existe uma única `BattleScreen` para os três. Os textos usam `controller.enemy_name`, os diálogos usam a classe selecionada e a música usa `enemy_theme`; layout, mochila, controles e componentes são compartilhados. A arte e os ataques continuam placeholders.
+
+Cada escolha começa um encontro novo, com vida, mochila e chat novos. Volume e tamanho da janela são mantidos. Uma requisição antiga pode terminar em sua thread, mas seu resultado fica na fila do controlador antigo e não chega ao encontro novo.
+
+O F3 também inspeciona os botões e controles das telas iniciais. Para iniciar direto na batalha em testes, existe `GameApp(start_scene="battle", enemy_key="knight")`; a execução normal abre no título.
+
+O teste manual aceita `--enemy frog`, `--enemy knight` ou `--enemy skeleton`:
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 tests\check_live_act.py --enemy knight --message "Quero proteger seu povo e resolver isto em paz."
+```
+
+Foram executadas chamadas reais com os três inimigos. A suíte automática também verifica seleção, reset dos encontros, volumes, redimensionamento e continuidade da música entre as ações, sem usar a rede.

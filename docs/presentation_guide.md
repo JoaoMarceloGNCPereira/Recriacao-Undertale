@@ -24,7 +24,8 @@ Não apresente o protótipo como um jogo completo: ataque, defesa, sprites finai
 | FIGHT | Mostra o tipo de ataque escolhido; ainda não executa um minijogo nem causa dano. |
 | Defesa | Bullet hell ainda não implementado. |
 | Arte | O retângulo escrito SPRITE é temporário. As referências não são sprites finais integrados. |
-| Outros inimigos | Classes existentes para sapo, esqueleto e cavaleiro; a interface atual usa Froggit. |
+| Outros inimigos | Sapo, cavaleiro e esqueleto mago selecionáveis, usando a mesma tela de batalha. |
+| Início e opções | Título provisório, jogar, seleção de inimigo, dois volumes e tamanho da janela. |
 | Executável | Caminhos preparados; ainda não há build validado em uma máquina sem Python. |
 | Salvamento e lobby | Não implementados. Dados da partida ficam em memória. |
 | Inspetor visual | F3 mostra limites e atributos dos componentes sob o mouse, sem edição. |
@@ -177,7 +178,7 @@ Sem arma válida, `attack_type` retorna `sword`. Isso prepara a futura animaçã
 8. No ACT, escreva uma mensagem de paz. Mostre o indicador de espera e a resposta aparecendo. Avance as páginas.
 9. Quando o inimigo aceitar, volte e mostre MERCY verde. Abra e confirme para finalizar pacificamente.
 
-A IA pode não aceitar a primeira mensagem. Continue a conversa e explique que o resultado é variável. Faça a demonstração de vitória por último: para começar outro encontro hoje é necessário fechar e abrir o jogo.
+A IA pode não aceitar a primeira mensagem. Continue a conversa e explique que o resultado é variável. Depois da vitória, Esc ou botão direito volta à seleção para experimentar outro inimigo. Dentro de uma ação, o primeiro retorno leva ao menu de ações e o segundo sai da batalha.
 
 Antes da apresentação, confira instalação, conexão e chave. Tenha capturas de uma conversa real para mostrar se a rede estiver indisponível; identifique-as como capturas. Os testes com inimigo falso verificam o programa, mas não devem ser apresentados como conversa real com a IA.
 
@@ -201,9 +202,9 @@ Antes da apresentação, confira instalação, conexão e chave. Tenha capturas 
 
 **Por que poção tem durabilidade?** Mantivemos a estrutura comum que já existia. Nesta etapa o uso gasta quantidade; não aplicamos desgaste automático à pilha restante.
 
-**O que ainda é provisório?** Arte, FIGHT, defesa, recompensas, escolha de inimigo e persistência. A mochila inicial é de demonstração e reinicia ao abrir o jogo.
+**O que ainda é provisório?** Arte, FIGHT, defesa, recompensas e persistência. A seleção de inimigo já funciona. A mochila inicial é de demonstração e reinicia a cada encontro novo.
 
-**Como foram feitos os testes?** A suíte atual tem 70 testes automatizados e um smoke test gráfico. Usa tela virtual e respostas controladas para testar sem rede; o áudio é verificado com um dispositivo virtual. Também fizemos chamadas reais ao Gemini em etapas anteriores; uma delas retornou 35% para Froggit enquanto o jogo desenhou 379 frames na espera. Esses números são exemplos de um teste, não resultados garantidos.
+**Como foram feitos os testes?** A suíte atual tem 77 testes automatizados e um smoke test gráfico. Usa tela virtual e respostas controladas para testar sem rede; o áudio é verificado com um dispositivo virtual. Também fizemos chamadas reais ao Gemini com os três inimigos. Esses resultados são exemplos de testes, não respostas garantidas em outras execuções.
 
 **O modo dev altera os dados?** Não existe edição de atributos. Ele lê retângulos e valores e desenha uma camada por cima. Durante a inspeção, os cliques e teclas de ação ficam bloqueados. O loop continua atualizando animações e eventuais respostas de IA, por isso valores ainda podem mudar pelo funcionamento normal do jogo.
 
@@ -306,7 +307,7 @@ Fonte técnica: [documentação oficial do mixer do pygame-ce](https://pyga.me/d
 
 ## 12. Música ambiente e efeitos 8-bit
 
-As quatro músicas fornecidas ficam em `soundtrack/`. O menu principal e a vitória usam 01; as telas de ação do sapo usam 06. Os temas 59 para cavaleiro e 46 para esqueleto estão mapeados, seguindo a escolha do projeto, para a futura seleção dos inimigos. Hoje só Froggit está conectado à interface.
+As quatro músicas fornecidas ficam em `soundtrack/`. Título, configurações e seleção usam 01. Cada batalha mantém o tema do inimigo em loop: 06 para sapo, 59 para cavaleiro e 46 para esqueleto. Alternar entre ações não muda nem reinicia a faixa; nem mesmo a vitória troca o tema antes de sair do encontro.
 
 `MusicPlayer` procura o MP3 pelo número e usa `pygame.mixer.music.load()` e `play(loops=-1, fade_ms=250)`. O `current_theme` evita reiniciar a música a cada atualização. A entrada suave ocorre em background. Não usamos uma espera nem criamos outra thread para tocar música.
 
@@ -314,4 +315,20 @@ A diferença importante para explicar é: `Sound` mantém efeitos curtos em mem�
 
 O clique é `8bit Menu Highlight` e o sucesso é `8bit Menu Select`, ambos de Fupi. A página do autor os publica como CC0; a origem e os links estão em `assets/audio/CREDITS.md`. Essa licença se refere aos efeitos, não às músicas de Toby Fox fornecidas para o projeto.
 
-Para demonstrar, abra o jogo e escute a faixa 01, entre no ACT ou ITEM e escute a 06, depois confirme uma ação para ouvir o efeito sobre a música. Voltar ao menu retorna à faixa 01. No executável futuro, as pastas de música e efeitos deverão ser incluídas como recursos, assim como a fonte.
+Para demonstrar, abra o jogo e escute a faixa 01, escolha um inimigo e observe a mudança. Alterne entre ACT, ITEM e FIGHT e mostre que a música continua. A faixa 01 só retorna ao sair da batalha. No executável futuro, as pastas de música e efeitos deverão ser incluídas como recursos, assim como a fonte.
+
+## 13. Menu inicial, opções e encontros compartilhados
+
+O fluxo agora é título → Jogar → escolha do inimigo → batalha. O título ainda é provisório, definido por `GAME_TITLE` em `ui/start_screen.py`. As mesmas classes de botão são usadas nos menus novos. A escolha por botões substitui temporariamente o lobby explorável, que continua sendo uma tarefa extra.
+
+`GameApp.scene` controla as telas gerais (`title`, `settings`, `enemies`, `battle`). `BattleState` continua controlando somente o que acontece dentro da batalha. Essa separação resolve a música: o tema depende da cena e do inimigo, não de cada ação individual do jogador.
+
+Configurações contém volume da música, volume dos efeitos e tamanho da janela. Volumes mudam em passos de 5%, limitados a 0–100%. O tamanho percorre opções que cabem no monitor. Mouse e teclado funcionam; as alterações são imediatas e ficam em memória durante a execução, inclusive ao trocar de inimigo. Não há persistência em arquivo nesta etapa.
+
+`battle/enemies.py` é um dicionário com as três fábricas existentes: `Frog`, `Knight` e `Skeleton`. Cada classe informa seu nome em `NAME`. O controlador escolhido passa a fábrica ao chat, e a mesma `BattleScreen` lê nome e dados do controlador. Não criamos três telas diferentes. O esqueleto recebeu a personalidade de mago prevista na proposta; os ataques próprios continuam futuros.
+
+Ao escolher outro inimigo, `start_battle()` cria controlador, mochila, vida e conversa novos. O objeto de efeitos sonoros e o controle de música são reaproveitados, preservando os volumes ajustados. Uma resposta pendente do encontro antigo não pode atualizar a tela nova porque pertence à fila do controlador anterior.
+
+Esc ou botão direito sai de uma ação para o menu de batalha. No menu de batalha, retorna à escolha de inimigos. Na vitória, também retorna à escolha, sem reabrir o encontro encerrado. Para mostrar a interface, comece agora pelo título, teste uma configuração, escolha um inimigo e depois siga o roteiro anterior.
+
+Além dos testes automáticos, foram enviadas mensagens reais aos três perfis pela interface compartilhada. Froggit respondeu de modo tímido, o cavaleiro defendeu sua honra e o esqueleto respondeu com piada e magia. O score variou, como esperado; a validação foi do fluxo e da personalidade, não de uma frase fixa.

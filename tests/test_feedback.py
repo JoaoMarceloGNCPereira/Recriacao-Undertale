@@ -26,7 +26,7 @@ class FeedbackTests(unittest.TestCase):
         pygame.quit()
 
     def setUp(self):
-        self.app = GameApp()
+        self.app = GameApp(start_scene="battle")
         self.app.screen.sounds.play = Mock()
 
     def key(self, key, **attributes):

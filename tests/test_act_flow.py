@@ -46,7 +46,7 @@ class ActFlowTests(unittest.TestCase):
     def setUp(self):
         self.enemy = FakeEnemy()
         self.chat = ActChat(enemy_factory=lambda: self.enemy)
-        self.app = GameApp(act_chat=self.chat)
+        self.app = GameApp(act_chat=self.chat, start_scene="battle")
         self.key(pygame.K_RIGHT)
         self.key(pygame.K_RETURN)
 

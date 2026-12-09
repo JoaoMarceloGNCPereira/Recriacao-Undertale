@@ -5,6 +5,7 @@ from battle.act_chat import ActChat
 from battle.setup import create_starting_backpack
 from Entities import Player
 from Items import Potion, Weapon
+from battle.enemies import ENEMIES
 
 
 class BattleState(Enum):
@@ -20,16 +21,17 @@ class BattleState(Enum):
 
 class BattleController:
     # Dados de demonstração até a integração das entidades nas próximas etapas.
-    def __init__(self, act_chat=None):
+    def __init__(self, act_chat=None, enemy_key="frog"):
         self.state = BattleState.PLAYER_MENU
-        self.enemy_name = "FROGGIT"
-        self.enemy_theme = "frog"
+        profile = ENEMIES[enemy_key]
+        self.enemy_name = profile["factory"].NAME
+        self.enemy_theme = enemy_key
         self.player_name = "PLAYER"
         self.level = 1
         self.player = Player(0, 0, 20, 20)
         self.backpack = create_starting_backpack()
         self.action = None
-        self.act_chat = act_chat if act_chat is not None else ActChat()
+        self.act_chat = act_chat if act_chat is not None else ActChat(enemy_factory=profile["factory"])
         self.act_text = ""
         self.act_score = 0
         self.act_convinced = False
@@ -136,20 +138,20 @@ class BattleController:
     def dialogue_lines(self):
         if self.state == BattleState.PLAYER_MENU:
             if self.mercy_available:
-                return ("* Froggit aceitou parar de lutar.", "* MERCY esta disponivel para poupar.")
-            return ("* Froggit observa voce.", "* Escolha uma acao.")
+                return (f"* {self.enemy_name} aceitou parar de lutar.", "* MERCY esta disponivel para poupar.")
+            return (f"* {self.enemy_name} observa voce.", "* Escolha uma acao.")
         if self.state == BattleState.VICTORY:
-            return ("* Voce venceu!", "Froggit foi poupado.", "Vitoria pacifica.")
+            return ("* Voce venceu!", f"{self.enemy_name} foi poupado.", "Vitoria pacifica.")
         if self.state == BattleState.MERCY_MENU:
             if self.mercy_available:
-                return ("* Poupar Froggit", "Enter ou clique no painel para confirmar.")
-            return ("* Ainda nao e possivel poupar.", "Converse com Froggit no ACT primeiro.")
+                return (f"* Poupar {self.enemy_name}", "Enter ou clique no painel para confirmar.")
+            return ("* Ainda nao e possivel poupar.", f"Converse com {self.enemy_name} no ACT primeiro.")
         if self.state == BattleState.ITEM_MENU:
             return ("* Mochila",)
         if self.state == BattleState.ACT_INPUT:
-            return ("* Froggit espera sua mensagem.", "Digite na barra abaixo e pressione Enter.")
+            return (f"* {self.enemy_name} espera sua mensagem.", "Digite na barra abaixo e pressione Enter.")
         if self.state == BattleState.ACT_WAITING:
-            return ("* Aguardando Froggit...", "Voce pode voltar ao menu enquanto espera.")
+            return (f"* Aguardando {self.enemy_name}...", "Voce pode voltar ao menu enquanto espera.")
         if self.state == BattleState.ACT_RESPONSE:
             return (self.act_text,)
         messages = {

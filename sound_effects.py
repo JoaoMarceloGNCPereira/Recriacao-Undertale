@@ -11,6 +11,7 @@ class SoundEffects:
 
     def __init__(self):
         self.sounds = {}
+        self.volume = self.VOLUME
         try:
             if pygame.mixer.get_init() is None:
                 pygame.mixer.init(frequency=44100, size=-16, channels=2, buffer=512)
@@ -42,6 +43,11 @@ class SoundEffects:
                         pass  # Mantém o bip de reserva caso o arquivo esteja inválido.
         except pygame.error:
             self.sounds.clear()  # Sem dispositivo de áudio, o jogo continua silencioso.
+
+    def set_volume(self, volume):
+        self.volume = max(0, min(1, volume))
+        for sound in self.sounds.values():
+            sound.set_volume(self.volume)
 
     def play(self, name):
         sound = self.sounds.get(name)

@@ -18,10 +18,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--message", default="Você parece um sapo muito gentil. Não quero lutar; podemos conversar em paz?")
     parser.add_argument("--screenshot", help="Salvar a primeira página da resposta em PNG")
+    parser.add_argument("--enemy", choices=("frog", "knight", "skeleton"), default="frog")
     args = parser.parse_args()
     pygame.init()
     try:
-        app = GameApp()
+        app = GameApp(start_scene="battle", enemy_key=args.enemy)
         app.process_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RIGHT))
         app.process_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
         app.process_event(pygame.event.Event(pygame.TEXTINPUT, text=args.message))

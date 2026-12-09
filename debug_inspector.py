@@ -17,6 +17,10 @@ class DebugInspector:
     def collect(self, screen):
         """Lê os componentes atuais, sem percorrer clientes de API ou dados privados."""
         self.regions.clear()
+        if hasattr(screen, "debug_regions"):
+            for name, rect, attributes in screen.debug_regions():
+                self.add(name, rect, attributes)
+            return
         layout = screen.layout
         data = screen.controller
         self.add("Enemy area", layout.enemy_rect, {

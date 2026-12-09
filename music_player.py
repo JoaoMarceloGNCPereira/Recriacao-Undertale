@@ -19,6 +19,12 @@ class MusicPlayer:
         self.current_theme = None
         self.failed_theme = None
         self.last_error = ""
+        self.volume = self.VOLUME
+
+    def set_volume(self, volume):
+        self.volume = max(0, min(1, volume))
+        if pygame.mixer.get_init() is not None:
+            pygame.mixer.music.set_volume(self.volume)
 
     def play(self, theme):
         if pygame.mixer.get_init() is None:
@@ -36,7 +42,7 @@ class MusicPlayer:
             return False
         try:
             pygame.mixer.music.load(str(path))
-            pygame.mixer.music.set_volume(self.VOLUME)
+            pygame.mixer.music.set_volume(self.volume)
             pygame.mixer.music.play(loops=-1, fade_ms=250)
         except (pygame.error, OSError) as error:
             self.current_theme = None
