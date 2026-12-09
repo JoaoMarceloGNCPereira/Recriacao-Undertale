@@ -1,9 +1,9 @@
 # Protótipos históricos
 
-Os cinco arquivos Python desta pasta foram retirados na limpeza final porque
-nenhum deles era importado pelo jogo ou pelos testes. Antes da retirada, foi
-guardado um snapshot local. Na seleção final das imagens para apresentação, os
-backups temporários foram removidos a pedido do autor. O histórico Git até o
+Retirei os cinco arquivos Python desta pasta na limpeza final porque nenhum
+deles era importado pelo jogo ou pelos testes. Antes da retirada, guardei um
+snapshot local. Na seleção final das imagens, removi os backups temporários.
+O histórico Git até o
 commit `b5e8c73` preserva os protótipos e a documentação anterior à limpeza.
 
 - `Buttons.py`, `Renderer.py`: primeiros testes da interface e da bola branca.
@@ -13,5 +13,5 @@ commit `b5e8c73` preserva os protótipos e a documentação anterior à limpeza.
 
 Os nomes acima identificam caminhos no histórico Git.
 Os exemplos podem depender de nomes e bibliotecas da época em que foram escritos.
-O ponto de entrada mantido é `Main.py`. Para estudar a versão atual, siga `game.py`,
-`battle/`, `models/`, `ai/`, `audio/`, `debug/` e `ui/`.
+O ponto de entrada atual é `Main.py`. O funcionamento está dividido entre
+`game.py`, `battle/`, `models/`, `ai/`, `audio/`, `debug/` e `ui/`.

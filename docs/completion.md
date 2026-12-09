@@ -1,43 +1,65 @@
-# Fechamento funcional para apresentação
+# Distribuição e verificação
 
-O ciclo principal está implementado: título, configurações, seleção dos três
-encontros, ACT com IA, ITEMS, MERCY, quatro minijogos de arma, dez padrões de
-defesa, vitória por combate, vitória pacífica e derrota. F3 permite inspecionar
-e testar os padrões específicos. Sprites e áudio estão integrados.
+O projeto reúne menu inicial, configurações, três encontros, ACT com IA,
+inventário, quatro minijogos de arma e dez padrões de defesa. A batalha termina
+por vitória em combate, misericórdia ou derrota.
 
-## Últimas lacunas corrigidas
+## Rendição e resolução dos turnos
 
-- Sapo pode se render ao chegar a 25% do HP; gêmeos, a 20%. Uma tentativa fatal
-  ainda derrota: MERCY exige que o inimigo esteja vivo. Depois de um ataque que
-  libera rendição, o menu oferece poupar ou continuar atacando, sem contra-ataque
-  imediato. O botão usa a mesma cor da rendição por conversa.
-- O arquimago não implora por pouca vida. Sua rendição continua via ACT,
-  preservando a fraqueza por boas piadas e a meta de 85.
-- A resposta do ACT pode ser relida após sair dela e sobreviver à defesa.
-  Esse histórico não cobra outra defesa: `act_turn_spent` registra se ainda há
-  uma ação para resolver. Uma nova resposta não convencida continua gastando turno.
+Acrescentei rendição por força para o sapo com até 25% do HP e para os gêmeos
+com até 20%. O inimigo precisa estar vivo. Depois de um golpe que libera MERCY,
+o menu oferece poupar ou continuar lutando, sem contra-ataque imediato.
 
-## Executável Windows
+O arquimago não se rende por pouca vida. Sua rendição depende do ACT e da meta
+de 85, mantendo a fraqueza por boas piadas.
 
-Execute `scripts/build.ps1` pelo PowerShell depois de preparar `.venv` com
-`run.bat`. O script instala apenas a ferramenta de build na mesma `.venv` e usa
-PyInstaller 6.22.0. `requirements-build.txt` fica separado das dependências para jogar.
+`act_turn_spent` registra se uma resposta ainda precisa cobrar uma defesa.
+Reler uma resposta cujo turno já foi resolvido não cobra outra defesa.
+Uma nova resposta sem convencimento continua gastando turno.
+
+## A pasta dist/
+
+`dist` é abreviação de distribuição. Ela é gerada pelo PyInstaller e contém a
+versão Windows pronta para execução, separada do código-fonte:
+
+```text
+dist/
+  BattlePrototype/
+    BattlePrototype.exe
+    _internal/
+    .env.example
+  BattlePrototype-Windows.zip
+```
+
+`_internal/` reúne o Python, as bibliotecas e os recursos do pacote. O EXE
+depende dessa pasta. O ZIP contém a distribuição completa para transporte.
+O funcionamento pelo código-fonte, iniciado com `run.bat`, não depende de `dist/`.
+
+A pasta é ignorada pelo Git e pode ser recriada. Não é um arquivo perdido nem
+uma biblioteca adicional usada pelo código durante o desenvolvimento.
+
+## Geração do pacote
+
+Usei PyInstaller 6.22.0 em modo de pasta. `requirements-build.txt` separa a
+ferramenta de empacotamento das bibliotecas necessárias para jogar.
+`scripts/build.ps1` prepara o build e inclui imagens, fonte, efeitos e músicas.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/build.ps1
 ```
 
-A saída é `dist/BattlePrototype/BattlePrototype.exe`. Copie **a pasta inteira**,
-incluindo `_internal/`; não apenas o EXE. É uma distribuição em pasta, sem
-instalador, feita para Windows. O Python e as bibliotecas necessários acompanham
-o jogo. Imagens, fonte, efeitos e as quatro músicas acompanham o pacote.
+A saída fica em `dist/BattlePrototype/BattlePrototype.exe`. A distribuição
+precisa da pasta inteira, não só do EXE. A configuração real fica em `.env`
+ao lado do executável, criada a partir de `.env.example`. Minha chave não
+é incluída no build. Somente ACT precisa de internet e de uma chave válida.
 
-Para usar ACT, copie `.env.example` para `.env` ao lado do EXE e preencha a chave.
-A chave real do projeto não é incluída no build. As outras ações não precisam
-de internet. Não há salvamento de progresso; cada encontro começa do zero.
+O EXE é específico de Windows. A apresentação será no meu computador.
+A execução em Mac ainda depende de preparação e teste nesse sistema.
 
-O modo de diagnóstico offline abre as telas, carrega os três sprites, exercita
-os dez padrões e as quatro armas e verifica os imports do cliente de IA:
+## Diagnóstico e testes
+
+O modo `--self-test` carrega telas, sprites, armas, padrões e imports da IA,
+sem enviar mensagens. O relatório JSON indica `passed: true` quando conclui:
 
 ```powershell
 $env:SDL_VIDEODRIVER = 'dummy'
@@ -45,40 +67,30 @@ $env:SDL_AUDIODRIVER = 'dummy'
 .\dist\BattlePrototype\BattlePrototype.exe --self-test --report "$PWD\artifacts\previews\exe_self_test.json"
 ```
 
-O JSON precisa indicar `passed: true`. Esse modo não envia mensagens à IA.
-É uma verificação do pacote; ainda é necessário ensaiar a apresentação na máquina
-que será usada, conferindo volume, resolução e acesso ao ACT. Testar no próprio
-Windows não equivale a testar uma segunda máquina.
+Validei o pacote iniciando o EXE diretamente pelo Windows. O processo retornou
+código 0 e carregou três sprites, dez padrões e quatro armas. Não testei esse
+pacote em uma segunda máquina.
 
-## O que é opcional ou decisão do autor
+A versão distribuída foi gerada no fechamento funcional. A limpeza de código
+e as reações de menu vieram depois; por isso, `run.bat` executa o código atual,
+e um novo build é necessário para levar essas mudanças ao EXE.
 
-- Nome definitivo: `GAME_TITLE` ainda usa um título provisório.
-- Lobby explorável: extra previsto se houver tempo; a seleção de inimigos já
-  permite demonstrar todos os encontros.
-- Recompensas, loja e progresso persistente: não necessários ao trabalho focado
-  em batalhas. As configurações atuais duram enquanto o programa fica aberto.
-- Valores de dificuldade podem ser ajustados usando os botões F3.
-- A próxima limpeza deve revisar documentos históricos e organização sem mudar
-  as regras recém-fechadas.
+A suíte atual contém 128 testes sem rede. Também fiz chamadas reais ao ACT:
+no teste dos gêmeos, os dois responderam e discordaram sobre o pé usado na saudação.
+O score foi 10 naquela resposta; as falas e avaliações podem variar.
 
-## Resultado da revisão
+## Limites do projeto
 
-- 125 testes automatizados passaram, além do smoke test e da formatação.
-- A referência visual foi atualizada apenas pelas novas instruções de MERCY
-  do sapo e dos gêmeos.
-- O EXE retornou código 0 e relatório `passed: true`, com três sprites, dez
-  padrões, quatro armas e imports da IA disponíveis. Não foi chamado pelo Python
-  da `.venv`: o processo foi iniciado diretamente pelo Windows.
-- Uma chamada real ao ACT dos gêmeos respondeu com falas de ambos e discordância
-  sobre qual pé inicia a saudação. O score foi 10; é um exemplo, não resposta fixa.
-- O pacote não contém `.env` real. Há um ZIP local de aproximadamente 37 MiB em
-  `dist/BattlePrototype-Windows.zip`. Extraia antes de abrir o EXE.
-- Build, ZIP e relatórios ficam fora do Git. O repositório contém o script para
-  reproduzir a geração, os testes e esta explicação.
+Mantive o foco nas batalhas. O nome definitivo ainda está pendente. Não há lobby
+explorável, loja ou salvamento de progresso. Cada encontro começa com vida e
+mochila novas; as configurações duram enquanto o programa está aberto.
 
-## Base técnica do pacote
+Os números de dano e dificuldade são parâmetros de balanceamento. O F3 permite
+experimentar cada padrão sem depender do sorteio.
 
-O build usa o modo em pasta e `--add-data`, conforme a documentação oficial:
-[uso do PyInstaller](https://pyinstaller.org/en/stable/usage.html) e
-[inclusão de arquivos](https://pyinstaller.org/en/stable/spec-files.html#adding-files-to-the-bundle).
-`app_paths.py` já diferencia recursos internos e configuração externa ao EXE.
+## Referências do empacotamento
+
+O build usa `--add-data` e o modo em pasta descritos na documentação do
+[PyInstaller](https://pyinstaller.org/en/stable/usage.html) e na seção de
+[inclusão de recursos](https://pyinstaller.org/en/stable/spec-files.html#adding-files-to-the-bundle).
+`app_paths.py` distingue recursos internos do pacote e configuração externa.

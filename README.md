@@ -1,12 +1,12 @@
 # Protótipo de batalha inspirado em Undertale
 
-Jogo em Python com Pygame: menu inicial, configurações, escolha de inimigo, conversa
-com IA, mochila, quatro minijogos de ataque e vitória pacífica ou por combate.
-Inclui defesa em bullet hell com dez padrões inimigos, gravidade em um deles e derrota.
+Desenvolvi um jogo de batalhas em Python com pygame-ce, inspirado em Undertale.
+O projeto reúne conversa com IA, mochila, quatro minijogos de ataque e defesa em
+bullet hell com dez padrões. O encontro termina por combate, misericórdia ou derrota.
 
-## Executar
+## Execução
 
-Instale Python **3.12, 3.13 ou 3.14** e abra `run.bat`. O iniciador cria a
+O ambiente usa Python **3.12, 3.13 ou 3.14**. O iniciador `run.bat` cria a
 `.venv`, instala `requirements.txt` e abre `Main.py`.
 
 ```powershell
@@ -22,9 +22,9 @@ py -m venv .venv
 Os atalhos `run.bat` e `test_act.bat` continuam na raiz. O código de preparação
 fica em `scripts/run.ps1`; a conversa de terminal, em `scripts/act_console.py`.
 
-## Configurar a IA
+## Configuração da IA
 
-Copie `.env.example` para `.env` e preencha:
+As configurações ficam em `.env`, criado a partir de `.env.example`:
 
 ```text
 GEMINI_API_KEY=sua_chave
@@ -33,10 +33,10 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 
 O jogo abre sem chave; ela só é necessária ao enviar uma mensagem no ACT.
 A conversa exige internet e acesso ao modelo. O `.env` é ignorado pelo Git.
-Reinicie o programa depois de trocar uma chave já carregada.
+A troca de uma chave carregada passa a valer na próxima execução.
 
-Se uma biblioteca não for encontrada na IDE, selecione `.venv/Scripts/python.exe`
-como interpretador: instalar na `.venv` não instala no Python global.
+O interpretador do projeto é `.venv/Scripts/python.exe`. Bibliotecas instaladas
+nesse ambiente não são instaladas automaticamente no Python global da máquina.
 
 ## Controles
 
@@ -60,13 +60,13 @@ No F3 da batalha, botões temporários nas laterais iniciam qualquer um dos dez
 padrões inimigos. Clicar restaura o HP e sai da pausa para testar imediatamente.
 
 Ataques podem ser cancelados antes de disparar. Após o disparo ou o fim do tempo,
-aguarde o resultado e confirme para continuar. F3 e perda de foco pausam a ação.
+a confirmação do resultado libera a continuação. F3 e perda de foco pausam a ação.
 
 As configurações ficam em memória durante a execução. A tela lógica é 640×480,
 ampliada proporcionalmente com faixas externas quando necessário. Os cliques
 também são convertidos para coordenadas lógicas.
 
-## O que já funciona
+## Funcionalidades
 
 - A mesma tela de batalha para Froggit, cavaleiro e esqueleto arquimago.
 - Sprites de Froggit, Gêmeos Cavaleiros e esqueleto, com escala proporcional.
@@ -107,19 +107,19 @@ ui/                        Layout, componentes e telas
 debug/                     Inspetor visual de leitura
 scripts/                   Preparação do ambiente e ACT de terminal
 tests/                     Testes automáticos e verificações manuais
-docs/                      Guias de estudo e apresentação
+docs/                      Funcionamento, arquitetura e planejamento
 legacy/                    Localização do snapshot dos protótipos retirados
 assets/, soundtrack/       Efeitos e músicas
 ```
 
-Comece a leitura por `Main.py` → `game.py` → `battle/controller.py`.
+O fluxo principal segue `Main.py` → `game.py` → `battle/controller.py`.
 A interface descreve a intenção com `MenuCommand`; o jogo executa uma
 `MenuAction` nomeada, sem depender de “botão 0” ou “botão 3”.
 
-- [Mapa do código e guia da refatoração](docs/code_map.md): responsabilidades,
+- [Histórico da organização](docs/code_map.md): responsabilidades,
   nomes novos, exemplo do menu e motivo das mudanças.
-- [Guia da apresentação](docs/presentation_guide.md): funcionamento, perguntas
-  prováveis, demonstração e próximas etapas.
+- [Planejamento da apresentação](docs/presentation_plan.md): ordem da fala,
+  divisão dos dois minutos, demonstração e notas para perguntas.
 - [Ataques do jogador](docs/player_attacks.md): controles, fórmulas, organização
   e mudanças necessárias para compartilhar a vida com o ACT.
 - [Defesa e ataques inimigos](docs/enemy_defense.md): dez padrões, gravidade,
@@ -135,7 +135,7 @@ A interface descreve a intenção com `MenuCommand`; o jogo executa uma
 - [Protótipos históricos](legacy/README.md): localização do snapshot e dos arquivos
   retirados da execução atual.
 
-## Verificar
+## Verificação
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
@@ -179,10 +179,12 @@ O fundo usa `pygame.mixer.music`; os efeitos curtos usam `Sound`.
 Volumes padrão: música 0.25 e efeitos 0.45, alteráveis nas configurações.
 
 Os efeitos 8-bit de Fupi têm [créditos e licença em assets/audio/CREDITS.md](assets/audio/CREDITS.md).
-As faixas de UNDERTALE foram fornecidas pelo responsável pelo projeto; a licença
-CC0 dos efeitos não se aplica às músicas.
+Usei faixas de UNDERTALE, de Toby Fox; a licença CC0 dos efeitos não se aplica
+às músicas.
 
-Para gerar a distribuição Windows, execute `scripts/build.ps1`. Abra
-`dist/BattlePrototype/BattlePrototype.exe` e distribua a pasta inteira.
-A chave permanece externa, em `.env` ao lado do EXE. Veja `docs/completion.md`
-para a verificação offline e as limitações do teste local.
+O script `scripts/build.ps1` gera a distribuição Windows em `dist/`.
+O executável é `dist/BattlePrototype/BattlePrototype.exe` e depende da pasta
+`_internal/` que o acompanha. O ZIP contém essa distribuição completa.
+A execução por `run.bat` usa o código-fonte e não depende de `dist/`.
+A chave permanece externa, em `.env` ao lado do EXE. O funcionamento do pacote
+e sua verificação estão descritos em [Distribuição e verificação](docs/completion.md).

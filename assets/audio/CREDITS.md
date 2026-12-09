@@ -9,4 +9,4 @@ Arquivos baixados sem alterações; o volume é ajustado em tempo de execução.
 
 Licença: [Creative Commons CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
-As músicas em `soundtrack/` foram fornecidas pelo responsável pelo projeto e são de Toby Fox / UNDERTALE. A licença CC0 acima se aplica somente aos dois efeitos de Fupi, não às faixas de UNDERTALE.
+Usei em `soundtrack/` músicas de Toby Fox / UNDERTALE. A licença CC0 acima se aplica somente aos dois efeitos de Fupi, não às faixas de UNDERTALE.

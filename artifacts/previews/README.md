@@ -1,9 +1,8 @@
 # Capturas e resultados locais
 
 Esta pasta recebe novas capturas e resultados temporários, fora da raiz.
-PNGs e relatórios aqui não são versionados. Na organização para a apresentação,
-as seis capturas escolhidas foram preservadas em `artifacts/presentation/` e
-as demais foram removidas a pedido do autor.
+PNGs e relatórios aqui não são versionados. Na organização da apresentação,
+separei seis capturas em `artifacts/presentation/` e retirei as demais.
 
 Exemplo de captura de uma conversa real (requer chave e usa a API):
 

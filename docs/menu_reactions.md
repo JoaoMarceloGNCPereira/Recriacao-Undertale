@@ -1,6 +1,6 @@
 # Reações no menu da batalha
 
-`battle/flavor_text.py` reúne 54 frases: três variantes de seis situações para
+Separei em `battle/flavor_text.py` 54 frases: três variantes de seis situações para
 cada inimigo. Há reações ao golpe recebido, golpe errado, pouca vida, defesa
 perfeita do jogador, defesas perfeitas consecutivas e defesa em que o jogador
 sofreu dano. Sapo mantém medo e frustração, gêmeos discutem detalhes bobos,
@@ -22,5 +22,5 @@ O início do encontro mantém a apresentação simples antes de ocorrer uma aç�
 
 Os testes verificam estabilidade, ausência de repetição imediata, sequência de
 defesas perfeitas e prioridade da misericórdia. A suíte passou a 128 testes.
-Imagens, capturas e builds anteriores foram preservados; para ver as frases
-novas no código atual, inicie por `run.bat`.
+As frases novas fazem parte do código atual, executado por `run.bat`.
+O EXE preservado em `dist/` foi gerado antes dessa funcionalidade.

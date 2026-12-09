@@ -1,8 +1,8 @@
 # Defesa e ataques inimigos
 
-Esta etapa acrescenta dez padrões: três do sapo, três do cavaleiro e quatro
-do esqueleto arquimago. Todos usam a mesma arena e o mesmo coração. Não há
-dependências novas nem chamadas à IA para decidir movimento ou dano.
+Implementei dez padrões: três do sapo, três dos Gêmeos Cavaleiros e quatro
+do esqueleto arquimago. Reaproveitei a mesma arena e o mesmo coração nos encontros.
+Movimento, colisão e dano são calculados localmente, sem chamadas à IA.
 
 ## Controles e turnos
 
@@ -14,7 +14,8 @@ Cada defesa começa com 0,8 segundo de preparação e dura 8–9 segundos.
 F3 e perda de foco pausam. Esc/botão direito não cancelam a defesa; após
 derrota, permitem sair para escolher outro inimigo e começar com a vida cheia.
 
-FIGHT passa à defesa após confirmar o resultado, exceto quando derrota o inimigo.
+FIGHT passa à defesa após confirmar o resultado, exceto quando derrota o inimigo
+ou libera uma rendição.
 ACT passa à defesa depois de terminar a leitura de uma resposta que não convenceu
 o inimigo. Erros de rede e rendição não provocam defesa. Equipar armas é livre.
 Usar poções marca um turno gasto: ao sair da mochila, começa a defesa; é possível
@@ -28,7 +29,7 @@ MERCY encerra a batalha imediatamente quando a rendição está disponível.
 
 | Inimigo / classe | Funcionamento |
 |---|---|
-| Sapo / `JumpingFrog` | Corpo verde com olhos, gravidade, saltos de força e direção sorteadas e rebote nas paredes. O coração também sofre gravidade. |
+| Sapo / `JumpingFrog` | Sprite do sapo com gravidade, saltos de força e direção sorteadas e rebote nas paredes. O coração também sofre gravidade. |
 | Sapo / `FrogRain` | Gotas azuis nascem em posições e intervalos sorteados e aceleram para baixo. |
 | Sapo / `FrogTongue` | Sapo sorteia uma lateral, acompanha a altura do coração e trava a mira. Linha amarela avisa por 0,55 s; a língua avança rapidamente e recolhe. |
 | Cavaleiro / `SwordVolley` | Ondas de três ou quatro espadas percorrem a tela da esquerda para a direita. Faixas sorteadas deixam passagens vazias. |
@@ -40,8 +41,8 @@ MERCY encerra a batalha imediatamente quando a rendição está disponível.
 | Esqueleto / `SeekingEnergy` | Três esferas azuis perseguem com rastro translúcido. Velocidade desejada cresce de 70 a 190 pixels/s conforme a distância ao coração aumenta, atingindo o máximo a 260 pixels. A velocidade muda suavemente; uma quarta surge após 4,5 s. |
 
 Os sprites fornecidos agora aparecem na região superior, e o sapo usa sua imagem
-também nos saltos e na língua. Física e colisões permanecem iguais. Consulte
-[sprites e gêmeos](enemy_sprites.md) para os arquivos e a escala.
+também nos saltos e na língua. O carregamento e a escala ficam em
+`ui/enemy_sprite.py`, descritos em [Sprites e Gêmeos Cavaleiros](enemy_sprites.md).
 
 ## Código e responsabilidades
 
@@ -55,7 +56,8 @@ também nos saltos e na língua. Física e colisões permanecem iguais. Consulte
 
 Um padrão cria projéteis ou segmentos. Círculos usam distância ao coração;
 espadas, ossos, língua e feixes usam a distância ao segmento mais próximo.
-Não usamos a bounding box inteira de uma espada diagonal como área de dano.
+Usei a distância ao segmento para evitar que os cantos vazios da bounding box
+de uma espada diagonal fossem tratados como área de dano.
 Avisos têm `active=False`: são desenhados, mas ignorados na colisão.
 
 `DefenseRound.update()` subdivide frames em passos de no máximo 1/120 s.
@@ -71,27 +73,24 @@ Os tempos, velocidades, aberturas e comprimentos são valores iniciais para ajus
 após jogar. Os testes verificam regras e limites; o equilíbrio percebido exige
 experimentar os padrões. Não há prova automática de que toda trajetória seja evitável.
 
-## Verificação e apresentação
+## Inspeção e verificação
 
 `tests/test_enemy_defense.py` exercita todos os padrões, tempo de término,
 quantidade de objetos, escolhas sem repetição imediata, avisos sem dano,
 gravidade exclusiva, salto, colisões diagonais, invulnerabilidade e derrota.
 `tests/check_enemy_defense.py` salva as dez capturas em `artifacts/previews/`.
 
-Na apresentação, abra F3 durante a defesa para congelar a cena e mostrar o
-coração, a invulnerabilidade, a velocidade dos projéteis e os obstáculos ativos.
-Os dez botões temporários nas laterais permitem iniciar qualquer padrão: clique
-no nome e o jogo sai da pausa automaticamente, com uma nova defesa e HP cheio.
+O F3 congela a cena e mostra os dados do coração, a invulnerabilidade,
+a velocidade dos projéteis e os obstáculos ativos. Os dez botões laterais
+iniciam padrões específicos. O clique encerra a pausa, inicia uma nova defesa
+e restaura o HP do jogador.
 Quando o inimigo escolhido muda (ou a batalha acabou), começa um encontro novo.
 No mesmo encontro, mochila e bônus são preservados. Os botões não aparecem nem
 respondem fora do F3 ou fora da cena de batalha. Os objetos inspecionados
 continuam sem edição: iniciar um teste é uma ação explícita desses botões.
 
 `debug/attack_launcher.py` reúne os botões; `GameApp._launch_debug_attack()`
-coordena o reinício. A suíte tem 119 testes, incluindo clique com janela escalada,
+coordena o reinício. A suíte tem 128 testes, incluindo clique com janela escalada,
 trajetória até a parede oposta e perseguição mais rápida quando distante.
-Para reproduzir um padrão de forma controlada, veja o exemplo de `pattern_class`
-e `random_source` no script de capturas; não precisa alterar a escolha normal.
-
-Próximos ajustes: experimentar dificuldade, incluir sprites, revisar o custo
-das poções por turno se desejado e preparar o executável.
+O script de capturas recebe `pattern_class` e `random_source` para reproduzir
+os cenários sem alterar o sorteio normal da batalha.
