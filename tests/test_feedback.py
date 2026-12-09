@@ -93,14 +93,14 @@ class FeedbackTests(unittest.TestCase):
         self.key(pygame.K_RETURN)
         self.app.screen.sounds.play.assert_not_called()
 
-    def test_generated_sounds_have_expected_duration_and_nonempty_audio(self):
+    def test_local_effects_have_expected_duration_and_nonempty_audio(self):
         effects = SoundEffects()
         self.assertEqual(set(effects.sounds), {"confirm", "success", "error"})
-        for name, duration in (("confirm", 0.06), ("success", 0.10), ("error", 0.14)):
+        for name, duration in (("confirm", 0.926), ("success", 0.926), ("error", 0.14)):
             sound = effects.sounds[name]
             self.assertAlmostEqual(sound.get_length(), duration, places=3)
             self.assertTrue(any(sound.get_raw()))
-            self.assertLessEqual(sound.get_volume(), 0.2)
+            self.assertLessEqual(sound.get_volume(), SoundEffects.VOLUME)
         effects.play("success")
         effects.play("unknown")
 

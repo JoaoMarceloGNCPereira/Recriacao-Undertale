@@ -28,7 +28,8 @@ Não apresente o protótipo como um jogo completo: ataque, defesa, sprites finai
 | Executável | Caminhos preparados; ainda não há build validado em uma máquina sem Python. |
 | Salvamento e lobby | Não implementados. Dados da partida ficam em memória. |
 | Inspetor visual | F3 mostra limites e atributos dos componentes sob o mouse, sem edição. |
-| Feedback de ação | Flash curto nos botões/itens e bipes gerados pelo mixer, sem arquivos externos. |
+| Feedback de ação | Flash curto, efeitos 8-bit locais e bip de aviso gerado pelo mixer. |
+| Música de fundo | MP3s fornecidos em `soundtrack/`, com temas mapeados por menu/inimigo. |
 
 ## 3. O que foi feito até aqui
 
@@ -75,7 +76,8 @@ As classes originais `Item`, `Potion`, `Weapon`, `Backpack` e `ItemsCreator` for
 | `Main.py` | Argumentos de tamanho, inicialização e encerramento do Pygame. |
 | `game.py` | Loop de eventos, atualização e desenho. |
 | `debug_inspector.py` | Lista das regiões visíveis, destaque das caixas e tooltip de atributos. |
-| `sound_effects.py` | Gera e reproduz três bipes curtos usando o mixer do Pygame. |
+| `sound_effects.py` | Carrega efeitos 8-bit e mantém bipes de reserva. |
+| `music_player.py` | Toca a faixa de fundo e evita reiniciá-la a cada frame. |
 | `ui/layout.py` | Posições e tamanhos lógicos. |
 | `ui/viewport.py` | Escala da janela e conversão do mouse. |
 | `ui/panel.py`, `button.py`, `menu.py` | Regiões, aparência e seleção dos botões. |
@@ -201,7 +203,7 @@ Antes da apresentação, confira instalação, conexão e chave. Tenha capturas 
 
 **O que ainda é provisório?** Arte, FIGHT, defesa, recompensas, escolha de inimigo e persistência. A mochila inicial é de demonstração e reinicia ao abrir o jogo.
 
-**Como foram feitos os testes?** A suíte atual tem 62 testes automatizados e um smoke test gráfico. Usa tela virtual e respostas controladas para testar sem rede; o áudio é verificado com um dispositivo virtual. Também fizemos chamadas reais ao Gemini em etapas anteriores; uma delas retornou 35% para Froggit enquanto o jogo desenhou 379 frames na espera. Esses números são exemplos de um teste, não resultados garantidos.
+**Como foram feitos os testes?** A suíte atual tem 70 testes automatizados e um smoke test gráfico. Usa tela virtual e respostas controladas para testar sem rede; o áudio é verificado com um dispositivo virtual. Também fizemos chamadas reais ao Gemini em etapas anteriores; uma delas retornou 35% para Froggit enquanto o jogo desenhou 379 frames na espera. Esses números são exemplos de um teste, não resultados garantidos.
 
 **O modo dev altera os dados?** Não existe edição de atributos. Ele lê retângulos e valores e desenha uma camada por cima. Durante a inspeção, os cliques e teclas de ação ficam bloqueados. O loop continua atualizando animações e eventuais respostas de IA, por isso valores ainda podem mudar pelo funcionamento normal do jogo.
 
@@ -290,7 +292,7 @@ Confirmar um botão provoca um flash azul-claro de 0,18 segundo. Nas linhas da m
 
 O código guarda `flash_time` e subtrai `dt` a cada atualização. A cor temporária é usada somente enquanto o contador é positivo. É o mesmo princípio do efeito de digitação: o loop continua funcionando, sem `sleep()`. O F3 pode mostrar esse contador diminuindo.
 
-O Pygame possui seu próprio módulo de áudio, `pygame.mixer`. Criamos três sons curtos de confirmação, sucesso e ação indisponível com `Sound(buffer=...)`, usando números gerados pelo código. Não foi necessário baixar sons ou instalar bibliotecas extras.
+O Pygame possui seu próprio módulo de áudio, `pygame.mixer`. Inicialmente criamos três bipes com `Sound(buffer=...)`. Depois, confirmação e sucesso foram substituídos pelos efeitos 8-bit de Fupi, disponíveis como CC0. O aviso e os sons de reserva continuam sendo gerados pelo código. Não foi necessário instalar bibliotecas extras.
 
 Uma amostra de áudio é um número que representa a amplitude da onda em um instante. `math.sin()` produz a onda; a frequência muda o tom e a quantidade de amostras define a duração. `array('h')` armazena números inteiros de 16 bits. A intensidade diminui nas extremidades para evitar um estalo ao começar ou terminar o bip.
 
@@ -301,3 +303,15 @@ O controlador informa se o uso de um item realmente funcionou com `item_action_s
 Para demonstrar, use uma poção de força ou defesa: a quantidade diminui, a linha pisca e toca um bip. Depois tente curar com a vida cheia: ela é preservada e o aviso é diferente. O volume é ajustável em `SoundEffects.VOLUME`. Os testes validam áudio virtual; o volume percebido deve ser conferido no computador da apresentação.
 
 Fonte técnica: [documentação oficial do mixer do pygame-ce](https://pyga.me/docs/ref/mixer.html).
+
+## 12. Música ambiente e efeitos 8-bit
+
+As quatro músicas fornecidas ficam em `soundtrack/`. O menu principal e a vitória usam 01; as telas de ação do sapo usam 06. Os temas 59 para cavaleiro e 46 para esqueleto estão mapeados, seguindo a escolha do projeto, para a futura seleção dos inimigos. Hoje só Froggit está conectado à interface.
+
+`MusicPlayer` procura o MP3 pelo número e usa `pygame.mixer.music.load()` e `play(loops=-1, fade_ms=250)`. O `current_theme` evita reiniciar a música a cada atualização. A entrada suave ocorre em background. Não usamos uma espera nem criamos outra thread para tocar música.
+
+A diferença importante para explicar é: `Sound` mantém efeitos curtos em memória; `music` reproduz uma faixa por streaming. O canal de música é separado dos efeitos, permitindo ouvir ambos ao mesmo tempo. O volume do fundo é 0.25 e o dos efeitos é 0.45, ajustáveis por constantes.
+
+O clique é `8bit Menu Highlight` e o sucesso é `8bit Menu Select`, ambos de Fupi. A página do autor os publica como CC0; a origem e os links estão em `assets/audio/CREDITS.md`. Essa licença se refere aos efeitos, não às músicas de Toby Fox fornecidas para o projeto.
+
+Para demonstrar, abra o jogo e escute a faixa 01, entre no ACT ou ITEM e escute a 06, depois confirme uma ação para ouvir o efeito sobre a música. Voltar ao menu retorna à faixa 01. No executável futuro, as pastas de música e efeitos deverão ser incluídas como recursos, assim como a fonte.

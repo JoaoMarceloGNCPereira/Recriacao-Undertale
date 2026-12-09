@@ -318,12 +318,37 @@ Confirmar um botão do menu muda sua borda e texto para azul-claro por 0,18 segu
 
 O efeito usa um contador `flash_time`, reduzido por `dt`. Enquanto ele é maior que zero, o desenho usa a cor temporária. Em zero, volta à cor normal, respeitando a seleção e o verde de MERCY. Não há espera com `sleep()`, e segurar Enter não consome várias poções automaticamente.
 
-O Pygame já fornece `pygame.mixer`. `sound_effects.py` usa `pygame.mixer.Sound(buffer=...)` para criar três bipes em memória: confirmação de menu, ação bem-sucedida e ação indisponível. Eles são tocados ao confirmar menus, usar itens e confirmar MERCY. Passar o mouse e inspecionar com F3 não dispara sons.
+O Pygame já fornece `pygame.mixer`. `sound_effects.py` usa dois efeitos 8-bit locais para confirmação e sucesso, e um bip gerado para ação indisponível. Eles são tocados ao confirmar menus, usar itens e confirmar MERCY. Passar o mouse e inspecionar com F3 não dispara sons.
 
-Não adicionamos dependências nem arquivos de áudio. `math.sin()` gera uma onda simples, e `array('h')` guarda suas amostras de 16 bits; ambos são módulos da biblioteca padrão do Python. A frequência define o tom, e a duração é curta. Uma entrada e saída suaves evitam estalos. Os três sons são criados ao abrir a tela e reaproveitados, sem gerar áudio a cada frame.
+Não adicionamos dependências. Os efeitos locais estão em `assets/audio/`, com origem e licença em `CREDITS.md`. Se faltarem ou estiverem inválidos, os bipes gerados continuam disponíveis como reserva: `math.sin()` gera uma onda simples, e `array('h')` guarda suas amostras de 16 bits. Ambos são módulos da biblioteca padrão do Python. Os sons são preparados ao abrir a tela e reaproveitados.
 
 `Main.py` configura o mixer com `pre_init()` antes de `pygame.init()`. `SoundEffects` também respeita a frequência e o número de canais do mixer já inicializado. `sound.play()` inicia a reprodução em background e retorna imediatamente. Se o dispositivo não estiver disponível ou o formato não for suportado pelo gerador, os efeitos são omitidos e o feedback visual continua funcionando.
 
-O volume dos efeitos está em `SoundEffects.VOLUME`, inicialmente `0.15`. Para silenciar os efeitos, use `0.0`. Os testes de áudio usam `SDL_AUDIODRIVER=dummy`, verificando os buffers, duração e tratamento de falhas, sem depender dos alto-falantes do computador. Ouça pelo `run.bat` para avaliar volume e timbre no seu equipamento.
+O volume dos efeitos está em `SoundEffects.VOLUME`, inicialmente `0.45`. Para silenciar os efeitos, use `0.0`. Os testes de áudio usam `SDL_AUDIODRIVER=dummy`, verificando os buffers, duração e tratamento de falhas, sem depender dos alto-falantes do computador. Ouça pelo `run.bat` para avaliar volume e timbre no seu equipamento.
 
-Referência consultada: [documentação oficial do mixer do pygame-ce](https://pyga.me/docs/ref/mixer.html). Para uma trilha longa no futuro, o módulo também oferece `pygame.mixer.music`; ainda não há trilha de fundo nesta etapa.
+Referência consultada: [documentação oficial do mixer do pygame-ce](https://pyga.me/docs/ref/mixer.html).
+
+## Música de fundo e clique 8-bit
+
+`music_player.py` usa `pygame.mixer.music` para tocar as faixas locais de `soundtrack/` em loop. A música é transmitida do arquivo em streaming, e os efeitos curtos usam `Sound`, por isso os cliques não interrompem a faixa.
+
+| Contexto | Faixa fornecida |
+|---|---|
+| Menu principal e vitória | 01 — Once Upon a Time |
+| Froggit | 06 — Uwa!! So Temperate♫ |
+| Cavaleiro | 59 — Spider Dance |
+| Esqueleto | 46 — Spear of Justice |
+
+O mapeamento segue a escolha deste projeto, não os encontros dessas músicas no jogo original. Na interface atual, o menu principal usa 01; abrir ACT, ITEM, FIGHT ou MERCY usa o tema do inimigo atual, Froggit (06). Esc volta ao menu e à 01. Cavaleiro e esqueleto têm o mapeamento pronto, mas sua seleção na interface ainda é uma etapa futura.
+
+O campo `BattleController.enemy_theme` identifica o tema (`frog`, `knight` ou `skeleton`). `GameApp._sync_music()` escolhe entre o menu e esse tema. `MusicPlayer` guarda `current_theme`: se a faixa já é a correta, não recarrega nem reinicia. A troca tem uma entrada suave de 250 ms, sem `fadeout()` bloqueante. F3 não troca de faixa.
+
+`MusicPlayer.VOLUME = 0.25` deixa o fundo abaixo dos efeitos (`SoundEffects.VOLUME = 0.45`). São controles separados; ajuste-os conforme o equipamento. A saída principal foi configurada para 44.100 Hz, 16 bits, estéreo.
+
+A busca usa o número no nome do MP3, preservando os arquivos originais, inclusive caracteres especiais. Faixa ausente, arquivo inválido ou falta de áudio não impede o jogo de continuar. Uma falha não provoca nova tentativa de carregar o mesmo arquivo a cada frame.
+
+O clique novo é [8bit Menu Highlight](https://opengameart.org/content/8bit-menu-highlight), de Fupi; o sucesso é [8bit Menu Select](https://opengameart.org/content/8bit-menu-select), do mesmo autor. Ambos foram publicados como CC0 e estão creditados em [assets/audio/CREDITS.md](assets/audio/CREDITS.md). As faixas de UNDERTALE foram fornecidas pelo responsável pelo projeto; a licença dos efeitos não se aplica às músicas.
+
+Para o executável futuro, além da fonte, inclua `--add-data "assets:assets"` e `--add-data "soundtrack:soundtrack"` no empacotamento. A configuração externa continua separada. O build ainda precisará ser validado em outra máquina.
+
+Referência: [documentação oficial de pygame.mixer.music](https://pyga.me/docs/ref/music.html). Os testes verificam o carregamento real dos quatro MP3s em áudio virtual, a coexistência com os efeitos, as trocas de contexto, a preservação da mesma faixa e arquivos ausentes/inválidos.

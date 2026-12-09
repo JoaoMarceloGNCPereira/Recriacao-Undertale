@@ -1,18 +1,19 @@
-"""Bipes curtos com o mixer do Pygame; math e array já vêm com Python."""
+"""Efeitos 8-bit locais, com bipes gerados como reserva se os arquivos faltarem."""
 from array import array
 import math
 
 import pygame
+from AppPaths import resource_path
 
 
 class SoundEffects:
-    VOLUME = 0.15
+    VOLUME = 0.45
 
     def __init__(self):
         self.sounds = {}
         try:
             if pygame.mixer.get_init() is None:
-                pygame.mixer.init(frequency=22050, size=-16, channels=1, buffer=512)
+                pygame.mixer.init(frequency=44100, size=-16, channels=2, buffer=512)
             rate, sample_format, channels = pygame.mixer.get_init()
             if sample_format != -16:
                 return
@@ -30,6 +31,15 @@ class SoundEffects:
                 sound = pygame.mixer.Sound(buffer=samples.tobytes())
                 sound.set_volume(self.VOLUME)
                 self.sounds[name] = sound
+            for name, filename in (("confirm", "ui_click.wav"), ("success", "ui_select.wav")):
+                path = resource_path("assets/audio") / filename
+                if path.is_file():
+                    try:
+                        sound = pygame.mixer.Sound(str(path))
+                        sound.set_volume(self.VOLUME)
+                        self.sounds[name] = sound
+                    except pygame.error:
+                        pass  # Mantém o bip de reserva caso o arquivo esteja inválido.
         except pygame.error:
             self.sounds.clear()  # Sem dispositivo de áudio, o jogo continua silencioso.
 

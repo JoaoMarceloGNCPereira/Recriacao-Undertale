@@ -23,6 +23,7 @@ class BattleController:
     def __init__(self, act_chat=None):
         self.state = BattleState.PLAYER_MENU
         self.enemy_name = "FROGGIT"
+        self.enemy_theme = "frog"
         self.player_name = "PLAYER"
         self.level = 1
         self.player = Player(0, 0, 20, 20)
