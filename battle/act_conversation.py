@@ -15,29 +15,37 @@ class ActConversation:
     o resultado no loop principal.
     """
 
-    def __init__(self, enemy_factory=Frog):
+    def __init__(self, enemy_factory=Frog, enemy=None):
         self.enemy_factory = enemy_factory
-        self.enemy = None
+        self.enemy = enemy
         self.busy = False
         self._results = Queue()
 
-    def send_message(self, message):
+    def send_message(self, message, current_hp=None, max_hp=None):
         """Retorna False para mensagem vazia ou requisição ainda em andamento."""
         if self.busy or not message.strip():
             return False
         self.busy = True
         self._worker = Thread(
-            target=self._request_enemy_response, args=(message,), daemon=True
+            target=self._request_enemy_response,
+            args=(message, current_hp, max_hp),
+            daemon=True,
         )
         self._worker.start()
         return True
 
-    def _request_enemy_response(self, message):
+    def _request_enemy_response(self, message, current_hp, max_hp):
         try:
             # Criar a IA só no primeiro envio permite abrir o jogo sem chave/rede.
             if self.enemy is None:
                 self.enemy = self.enemy_factory()
-            dialogue, score, convinced = self.enemy.try_to_convince(message)
+            # HP é uma fotografia do envio; a thread não altera a vida da batalha.
+            if current_hp is None:
+                dialogue, score, convinced = self.enemy.try_to_convince(message)
+            else:
+                dialogue, score, convinced = self.enemy.try_to_convince(
+                    message, current_hp, max_hp
+                )
             result = {
                 "dialogue": dialogue,
                 "score": score,

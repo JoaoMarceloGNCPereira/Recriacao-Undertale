@@ -24,3 +24,4 @@ class BattleLayout:
             area.x, area.y, area.width, area.height - 40
         )
         self.inventory_panel = Panel((32, 208, 576, 178), padding=12, border_width=4)
+        self.attack_panel = Panel((32, 208, 576, 178), padding=10, border_width=4)

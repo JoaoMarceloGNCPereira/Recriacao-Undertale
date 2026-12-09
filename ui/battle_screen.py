@@ -10,6 +10,7 @@ from ui.text_box import TextBox
 from ui.text_input import TextInput
 from ui.inventory_view import InventoryView
 from audio.sound_effects import SoundEffects
+from ui.attack_view import AttackView
 
 
 class BattleScreen:
@@ -20,6 +21,7 @@ class BattleScreen:
         self.layout = BattleLayout()
         self.fonts = theme.FontCache()
         self.menu = ActionMenu(self.layout.button_rects)
+        self.attack_view = AttackView(self.layout.attack_panel, self.fonts)
         self.menu_dialogue = TextBox(
             self.layout.dialogue_panel.content_rect,
             self.fonts.get_font(20),
@@ -52,11 +54,15 @@ class BattleScreen:
             "\n".join(self.controller.dialogue_lines),
             animate=self.controller.state
             in (
-                BattleState.ACTION_PREVIEW,
                 BattleState.ACT_RESPONSE,
                 BattleState.VICTORY,
             ),
         )
+        if (
+            self.controller.state == BattleState.PLAYER_ATTACK
+            and self.attack_view.attack is None
+        ):
+            self.attack_view.start(self.controller.backpack.attack_type)
         self.set_input_focus()
 
     def set_input_focus(self, allowed=True):
@@ -71,8 +77,46 @@ class BattleScreen:
     def _return_to_menu(self):
         if self.controller.state == BattleState.VICTORY:
             return
+        if self.controller.state == BattleState.ATTACK_RESULT:
+            self._finish_attack_reading()
+            return
+        if (
+            self.controller.state == BattleState.PLAYER_ATTACK
+            and not self.attack_view.can_cancel
+        ):
+            return
         self.controller.return_to_menu()
+        self.attack_view.clear()
         self._refresh_dialogue()
+
+    def _finish_attack_reading(self):
+        if not self.attack_view.can_finish:
+            return
+        self.controller.finish_attack_result()
+        self.attack_view.clear()
+        self._refresh_dialogue()
+
+    def release_controls(self):
+        """Evita movimento preso quando o foco muda antes de receber KEYUP."""
+        if self.attack_view.attack is not None:
+            self.attack_view.attack.release_controls()
+
+    def _handle_attack_input(self, event, mouse_position):
+        if self.controller.state == BattleState.PLAYER_ATTACK:
+            self.attack_view.attack.handle_event(event, mouse_position)
+            return
+        key = event.type == pygame.KEYDOWN and event.key in (
+            pygame.K_RETURN,
+            pygame.K_SPACE,
+        )
+        click = (
+            event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 1
+            and mouse_position is not None
+            and self.layout.attack_panel.rect.collidepoint(mouse_position)
+        )
+        if key or click:
+            self._finish_attack_reading()
 
     def _advance_reading(self):
         if self.dialogue.advance_or_complete_page():
@@ -100,6 +144,11 @@ class BattleScreen:
         )
         if back_key or back_click:
             self._return_to_menu()
+        elif self.controller.state in (
+            BattleState.PLAYER_ATTACK,
+            BattleState.ATTACK_RESULT,
+        ):
+            self._handle_attack_input(event, mouse_position)
         elif self.controller.state == BattleState.ACT_INPUT:
             self._handle_act_input(event)
         elif self.controller.state == BattleState.ACT_WAITING:
@@ -184,6 +233,16 @@ class BattleScreen:
     def update(self, dt):
         """Atualiza timers e recolhe respostas prontas sem esperar a rede."""
         self.menu.update(dt)
+        if self.controller.state in (
+            BattleState.PLAYER_ATTACK,
+            BattleState.ATTACK_RESULT,
+        ):
+            result = self.attack_view.update(dt)
+            if result is not None and self.controller.resolve_attack(result):
+                self.sounds.play(
+                    "success" if self.controller.attack_damage > 0 else "error"
+                )
+                self._refresh_dialogue()
         self.inventory.update(dt)
         if self.controller.update():
             self._refresh_dialogue()
@@ -199,7 +258,11 @@ class BattleScreen:
         area = self.layout.enemy_rect
         frame = pygame.Rect(0, 0, 128, 132)
         frame.center = (area.centerx, area.centery - 4)
-        if self.act_open or self.controller.state == BattleState.ITEM_MENU:
+        if self.act_open or self.controller.state in (
+            BattleState.ITEM_MENU,
+            BattleState.PLAYER_ATTACK,
+            BattleState.ATTACK_RESULT,
+        ):
             frame.size = (112, 112)
             frame.center = (area.centerx, 104)
         self.enemy_frame = frame
@@ -226,8 +289,26 @@ class BattleScreen:
                 size=11,
                 color=theme.MUTED,
             )
+        elif self.controller.state in (
+            BattleState.PLAYER_ATTACK,
+            BattleState.ATTACK_RESULT,
+        ):
+            enemy = self.controller.enemy
+            self._text(
+                surface,
+                f"INIMIGO HP: {enemy.current_hp} / {enemy.max_hp}",
+                (48, 190),
+                size=11,
+                color=theme.YELLOW,
+            )
 
     def _draw_dialogue(self, surface):
+        if self.controller.state in (
+            BattleState.PLAYER_ATTACK,
+            BattleState.ATTACK_RESULT,
+        ):
+            self.attack_view.draw(surface, self.controller.attack_damage)
+            return
         if self.controller.state == BattleState.ITEM_MENU:
             self.layout.inventory_panel.draw(surface)
             self.inventory.draw(surface, self.controller.backpack)
@@ -286,11 +367,23 @@ class BattleScreen:
 
     def draw(self, surface):
         surface.fill(theme.BLACK)
-        heading = (
-            "VITORIA PACIFICA - BATALHA ENCERRADA"
-            if self.controller.state == BattleState.VICTORY
-            else "SETAS: SELECIONAR   ENTER: CONFIRMAR   ESC / MOUSE DIREITO: VOLTAR"
-        )
+        if self.controller.state == BattleState.VICTORY:
+            heading = (
+                "VITORIA POR COMBATE - BATALHA ENCERRADA"
+                if self.controller.victory_reason == "defeated"
+                else "VITORIA PACIFICA - BATALHA ENCERRADA"
+            )
+        elif self.controller.state in (
+            BattleState.PLAYER_ATTACK,
+            BattleState.ATTACK_RESULT,
+        ):
+            heading = (
+                "FIGHT | ESC / DIREITO: CANCELAR ANTES DO DISPARO | F3: INSPECIONAR"
+            )
+        else:
+            heading = (
+                "SETAS: SELECIONAR   ENTER: CONFIRMAR   ESC / MOUSE DIREITO: VOLTAR"
+            )
         self._text(surface, heading, (32, 7), size=12, color=theme.MUTED)
         self._draw_enemy_placeholder(surface)
         self._draw_dialogue(surface)

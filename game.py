@@ -33,6 +33,7 @@ class GameApp:
         self.running = True
         self.inspector = DebugInspector()
         self.mouse_position = pygame.mouse.get_pos()
+        self.window_focused = True
         self.music = MusicPlayer()
         self.sounds = self.battle_screen.sounds
         self.front_menu = FrontMenuScreen(self.battle_screen.fonts)
@@ -57,6 +58,8 @@ class GameApp:
     def show_scene(self, scene):
         """Abre uma tela inicial e desativa a digitação da batalha anterior."""
         self.battle_screen.set_input_focus(allowed=False)
+        self.battle_screen.release_controls()
+        pygame.mouse.set_visible(True)
         self.scene = Scene(scene)
         self.front_menu.show(scene)
         self._update_background_music()
@@ -115,10 +118,20 @@ class GameApp:
         self.viewport.resize(next_size)
 
     def process_event(self, event):
-        """Encaminha um evento para a cena ativa; F3 bloqueia ações, não atualizações."""
+        """Encaminha eventos; F3 e perda de foco pausam os minijogos."""
         if event.type == pygame.QUIT:
             self.running = False
             self.music.stop()
+            pygame.mouse.set_visible(True)
+            return
+        if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWFOCUSGAINED):
+            self.window_focused = event.type == pygame.WINDOWFOCUSGAINED
+            self.battle_screen.release_controls()
+            self.battle_screen.set_input_focus(
+                allowed=self.window_focused
+                and not self.inspector.enabled
+                and self.scene == Scene.BATTLE
+            )
             return
         # Consulta o tamanho atual: o Pygame atualiza a janela ao redimensionar.
         self.viewport.resize(self.window.get_size())
@@ -127,15 +140,14 @@ class GameApp:
         if event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
             if not getattr(event, "repeat", False):
                 self.inspector.enabled = not self.inspector.enabled
+                self.battle_screen.release_controls()
                 self.battle_screen.set_input_focus(
                     allowed=not self.inspector.enabled and self.scene == Scene.BATTLE
                 )
             return
-        if self.inspector.enabled:
+        if self.inspector.enabled or not self.window_focused:
             return  # Inspecionar não seleciona, envia, consome nem equipa nada.
-        position = (
-            self.viewport.to_logical(event.pos) if hasattr(event, "pos") else None
-        )
+        position = self.viewport.to_logical(self.mouse_position)
         back = (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE) or (
             event.type == pygame.MOUSEBUTTONDOWN
             and event.button == 3
@@ -178,6 +190,8 @@ class GameApp:
         self.viewport.present(self.window)
 
     def update(self, dt):
+        if self.inspector.enabled or not self.window_focused:
+            return
         if self.scene == Scene.BATTLE:
             self.battle_screen.update(dt)
         else:

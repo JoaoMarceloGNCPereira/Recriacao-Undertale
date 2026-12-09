@@ -26,7 +26,7 @@ class FakeEnemy:
         self.release.set()
         self.error = None
 
-    def try_to_convince(self, message):
+    def try_to_convince(self, message, current_hp=None, max_hp=None):
         self.messages.append(message)
         if not self.release.wait(timeout=2):
             raise TimeoutError("O teste nao liberou a resposta.")

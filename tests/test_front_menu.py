@@ -50,9 +50,10 @@ class FrontMenuTests(unittest.TestCase):
                 self.app.controller.act_conversation.enemy_factory, profile["factory"]
             )
             self.assertEqual(self.app.music.current_theme, key)
-            self.assertIsNone(
-                self.app.controller.act_conversation.enemy
-            )  # Ainda não solicitou chave/rede.
+            self.assertIs(
+                self.app.controller.act_conversation.enemy, self.app.controller.enemy
+            )
+            self.assertIsNone(self.app.controller.enemy._chat_client)  # Sem chave/rede.
             self.app.controller.select_action("ACT")
             self.assertIn(
                 profile["factory"].NAME, " ".join(self.app.controller.dialogue_lines)
@@ -81,7 +82,7 @@ class FrontMenuTests(unittest.TestCase):
         self.app.front_menu.selected_index = 2
         self.key(pygame.K_RETURN)
         self.assertEqual(self.app.controller.enemy_theme, "skeleton")
-        self.assertEqual(len(self.app.controller.backpack.items), 7)
+        self.assertEqual(len(self.app.controller.backpack.items), 8)
         self.assertIsNot(self.app.controller.act_conversation, old.act_conversation)
         self.assertFalse(self.app.controller.act_convinced)
 

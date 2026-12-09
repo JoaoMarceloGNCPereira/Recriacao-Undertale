@@ -2,6 +2,10 @@
 
 > Codigo reorganizado sem mudar a jogabilidade. Consulte [o mapa da refatoracao](code_map.md) para os novos caminhos e nomes.
 
+> Atualização: os quatro ataques do jogador já funcionam, com dano e vitória
+> por combate. O [guia dos ataques](player_attacks.md) detalha a etapa mais
+> recente e complementa as seções históricas deste documento.
+
 Este documento descreve o código no fechamento de 9 de dezembro de 2026. Serve para estudar, preparar a demonstração e orientar as próximas etapas. Os nomes do código continuam em inglês; as explicações estão em português.
 
 ## 1. Como apresentar a proposta
@@ -10,7 +14,7 @@ Uma explicação inicial possível, para adaptar com suas próprias palavras:
 
 > Meu projeto é um protótipo de batalha inspirado em Undertale, desenvolvido em Python com Pygame. A principal diferença é o ACT: o jogador escreve sua própria mensagem, e uma IA responde interpretando o inimigo. O jogo apresenta a resposta com efeito de digitação e páginas. Quando o inimigo aceita parar, o jogador pode escolher MERCY para vencer pacificamente. Também existe uma mochila com poções e armas. O objetivo é construir e entender uma batalha completa, com código separado por responsabilidade e desenvolvimento em etapas.
 
-Não apresente o protótipo como um jogo completo: ataque, defesa, sprites finais e outras partes ainda estão planejados. A implementação teve assistência do Codex; vale explicar essa colaboração com transparência e demonstrar seu entendimento do código.
+Não apresente o protótipo como um jogo completo: defesa, sprites finais e outras partes ainda estão planejados. Os quatro ataques do jogador já funcionam. A implementação teve assistência do Codex; vale explicar essa colaboração com transparência e demonstrar seu entendimento do código.
 
 ## 2. O que funciona hoje e o que ainda falta
 
@@ -23,7 +27,7 @@ Não apresente o protótipo como um jogo completo: ataque, defesa, sprites finai
 | ACT | Entrada gráfica, chamada real ao Gemini, espera sem bloquear e resposta no painel. |
 | MERCY | Verde-água quando disponível, confirmação e vitória pacífica. |
 | Mochila | Lista paginada, quantidade, durabilidade, uso de poções e equipamento. |
-| FIGHT | Mostra o tipo de ataque escolhido; ainda não executa um minijogo nem causa dano. |
+| FIGHT | Quatro minijogos, dano por precisão, desgaste e vitória por combate. |
 | Defesa | Bullet hell ainda não implementado. |
 | Arte | O retângulo escrito SPRITE é temporário. As referências não são sprites finais integrados. |
 | Outros inimigos | Sapo, cavaleiro e esqueleto mago selecionáveis, usando a mesma tela de batalha. |
@@ -64,7 +68,7 @@ Cada botão usa o mesmo retângulo para desenho e clique. O menu guarda um índi
 
 O espaçamento entre palavras recebeu três pixels lógicos extras. `measure_text()` e `draw_spaced_text()` usam a mesma regra, para a medida da linha corresponder ao desenho.
 
-`TextInput` implementa a barra do ACT com uma string, Backspace e Enter. `ActConversation` faz a requisição em uma thread e entrega o resultado por uma fila. O cliente/inimigo é criado no primeiro envio e reutilizado, preservando o histórico da conversa durante a execução.
+`TextInput` implementa a barra do ACT com uma string, Backspace e Enter. `ActConversation` faz a requisição em uma thread e entrega o resultado por uma fila. O inimigo existe desde o início da batalha para compartilhar HP com FIGHT; o cliente de IA é criado no primeiro acesso à conversa e reutilizado, preservando o histórico.
 
 ### 3.5. MERCY e mochila
 
@@ -140,7 +144,8 @@ Sair do ACT não cancela a chamada. A resposta fica guardada e não tira o jogad
 | Estado | O que recebe os comandos |
 |---|---|
 | `PLAYER_MENU` | Seleção de FIGHT, ACT, ITEM ou MERCY. |
-| `ACTION_PREVIEW` | Texto provisório do FIGHT. |
+| `PLAYER_ATTACK` | Minijogo da arma recebendo entrada e atualizando movimento. |
+| `ATTACK_RESULT` | Dano aplicado; animação congelada e resultado para leitura. |
 | `ACT_INPUT` | Digitação e envio. |
 | `ACT_WAITING` | Aguarda; permite voltar, bloqueia outro envio. |
 | `ACT_RESPONSE` | Leitura e páginas; ao terminar, volta a digitar. |
@@ -175,7 +180,7 @@ Sem arma válida, `attack_type` retorna `sword`. Isso prepara a futura animaçã
 3. Entre em ITEM. Mostre as três páginas, quantidade e durabilidade. Ligue F3 e passe sobre uma poção para mostrar os campos reais do objeto; desligue F3 para continuar usando o jogo.
 4. Equipe o arco e observe `EQ`. Confirme novamente para desequipar. Mostre que a arma continua na mochila.
 5. Use uma poção de força ou defesa e observe quantidade e bônus. A vida começa cheia: a poção de cura é preservada, pois não teria efeito.
-6. Abra FIGHT e explique que o tipo de ataque está conectado ao equipamento, mas o minijogo ainda é futuro.
+6. Abra FIGHT e compare os quatro minijogos, a precisão, o dano e o desgaste. O arco usa teclado; o cajado premia alvos diferentes. Consulte `player_attacks.md` para o roteiro detalhado.
 7. Abra MERCY antes do convencimento para mostrar que a regra bloqueia poupar.
 8. No ACT, escreva uma mensagem de paz. Mostre o indicador de espera e a resposta aparecendo. Avance as páginas.
 9. Quando o inimigo aceitar, volte e mostre MERCY verde. Abra e confirme para finalizar pacificamente.
@@ -204,19 +209,19 @@ Antes da apresentação, confira instalação, conexão e chave. Tenha capturas 
 
 **Por que poção tem durabilidade?** Mantivemos a estrutura comum que já existia. Nesta etapa o uso gasta quantidade; não aplicamos desgaste automático à pilha restante.
 
-**O que ainda é provisório?** Arte, FIGHT, defesa, recompensas e persistência. A seleção de inimigo já funciona. A mochila inicial é de demonstração e reinicia a cada encontro novo.
+**O que ainda é provisório?** Arte, defesa, recompensas e persistência. FIGHT já funciona; os valores de dificuldade e dano são iniciais. A mochila de demonstração reinicia a cada encontro novo.
 
-**Como foram feitos os testes?** A suíte atual tem 79 testes automatizados e um smoke test gráfico. Usa tela virtual e respostas controladas para testar sem rede; o áudio é verificado com um dispositivo virtual. Também fizemos chamadas reais ao Gemini com os três inimigos. Esses resultados são exemplos de testes, não respostas garantidas em outras execuções.
+**Como foram feitos os testes?** A suíte atual tem 101 testes automatizados e um smoke test gráfico. Usa tela virtual e respostas controladas para testar sem rede; o áudio é verificado com um dispositivo virtual. Chamadas reais ao Gemini com os três inimigos foram feitas em etapas anteriores. Nesta etapa, o ACT foi verificado sem rede, incluindo o envio do HP atual.
 
 **O modo dev altera os dados?** Não existe edição de atributos. Ele lê retângulos e valores e desenha uma camada por cima. Durante a inspeção, os cliques e teclas de ação ficam bloqueados. O loop continua atualizando animações e eventuais respostas de IA, por isso valores ainda podem mudar pelo funcionamento normal do jogo.
 
 ## 8. Próximas etapas, em ordem
 
-### Etapa 1 — Regras do combate e ataque com espada
+### Etapa 1 — Regras do combate e ataque com espada (concluída)
 
-Definir dano base, bônus de força, qualidade do golpe, custo de durabilidade e ações que gastam turno. Implementar primeiro a barra de espada, com cálculo do resultado pela distância do ponto ideal. Usar a arma equipada e o padrão `sword` quando não houver arma válida. A IA não precisa participar desse cálculo.
+Espada, precisão, dano, bônus de força, desgaste e vitória por combate foram implementados. Sem arma válida, usamos a espada padrão. As ações que gastam turno serão definidas ao integrar a defesa.
 
-Concluir quando um golpe puder reduzir o HP do inimigo, respeitar os limites e indicar derrota do inimigo, sem travar a interface. Testar acerto bom, ruim, arma quebrada e ausência de arma.
+Os testes cobrem acerto bom, erro, arma quebrada, ausência de arma e aplicação de dano uma única vez. A IA não participa desse cálculo.
 
 ### Etapa 2 — Defesa mínima em bullet hell
 
@@ -236,11 +241,11 @@ Preparar as imagens escolhidas, retirar elementos de interface presentes nas ref
 
 Começar com Froggit completo. Depois permitir selecionar cavaleiro e esqueleto mago, passando os dados corretos de nome, HP, personalidade e imagem ao controlador, sem deixar o nome Froggit fixo na interface.
 
-### Etapa 5 — Outras armas e padrões de ataque
+### Etapa 5 — Outras armas (concluída) e padrões inimigos
 
-Implementar o arco com mira própria desenhada pelo jogo, movimento amortecido e perturbação controlada; o alvo também se move dentro de limites. Não movimentar o cursor real do sistema. Implementar depois o machado com a barra no sentido horizontal, conforme a proposta.
+Arco usa mira pelo teclado com oscilação suave; machado exige antecipar o alvo vertical; cajado dispara três projéteis em cinco alvos horizontais. Detalhes e parâmetros estão em `player_attacks.md`.
 
-Cada minijogo deve devolver um resultado simples de qualidade do ataque. A batalha calcula o dano usando esse resultado. Para o cajado existente, ainda precisamos definir se ele compartilha um minijogo ou terá um próprio; não foi decidido nem implementado.
+Cada minijogo devolve `AttackResult`, e o controlador calcula o dano. O cajado recebe bônus ao acertar alvos diferentes na mesma rajada. Padrões de ataque dos inimigos permanecem futuros.
 
 ### Etapa 6 — Inimigos, rendição e equilíbrio
 

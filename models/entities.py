@@ -16,14 +16,24 @@ class Player:
 
 
 class Enemy:
-    """Vida do inimigo e sua conversa; só é criado na primeira mensagem do ACT."""
+    """Vida disponível desde o início; o cliente de IA só nasce quando necessário."""
 
     def __init__(self, name: str, max_hp, personality: str, threshold: int):
         self.name = name
         self.max_hp = max_hp
         self.current_hp = max_hp
-        # Inicializa o cérebro de IA do inimigo
-        self.chat_client = EnemyChatClient(name, personality, threshold)
+        self.personality = personality
+        self.threshold = threshold
+        self._chat_client = None
+
+    @property
+    def chat_client(self):
+        """Abrir uma luta não exige chave nem rede. Apenas conversar usa Gemini."""
+        if self._chat_client is None:
+            self._chat_client = EnemyChatClient(
+                self.name, self.personality, self.threshold
+            )
+        return self._chat_client
 
     def attack(self):
         pass

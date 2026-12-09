@@ -118,7 +118,10 @@ class InteractionTests(unittest.TestCase):
         self.assertEqual(self.app.controller.state, BattleState.PLAYER_MENU)
 
     def test_preview_pages_can_be_read_and_finished(self):
+        # FIGHT agora abre o minijogo; leitura continua sendo testada no ACT.
+        self.key(pygame.K_RIGHT)
         self.key(pygame.K_RETURN)
+        self.app.controller.state = BattleState.ACT_RESPONSE
         box = self.app.battle_screen.dialogue
         box.set_text("Um texto longo para reler as paginas de demonstracao. " * 12)
         self.assertGreater(len(box.pages), 1)
@@ -133,13 +136,16 @@ class InteractionTests(unittest.TestCase):
         self.key(pygame.K_LEFT)
         self.assertEqual(box.page_index, 0)
         for _ in range(len(box.pages) * 2 + 1):
-            if self.app.controller.state == BattleState.PLAYER_MENU:
+            if self.app.controller.state == BattleState.ACT_INPUT:
                 break
             self.key(pygame.K_RETURN)
-        self.assertEqual(self.app.controller.state, BattleState.PLAYER_MENU)
+        self.assertEqual(self.app.controller.state, BattleState.ACT_INPUT)
 
     def test_click_completes_dialogue_only_inside_panel(self):
+        self.key(pygame.K_RIGHT)
         self.key(pygame.K_RETURN)
+        self.app.controller.state = BattleState.ACT_RESPONSE
+        self.app.battle_screen.dialogue.set_text("Uma resposta para testar a leitura.")
         box = self.app.battle_screen.dialogue
         self.app.process_event(
             pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(0, 0), button=1)
@@ -149,7 +155,7 @@ class InteractionTests(unittest.TestCase):
             pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(640, 450), button=1)
         )
         self.assertTrue(box.page_complete)
-        self.assertEqual(self.app.controller.state, BattleState.ACTION_PREVIEW)
+        self.assertEqual(self.app.controller.state, BattleState.ACT_RESPONSE)
 
 
 if __name__ == "__main__":

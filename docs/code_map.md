@@ -1,5 +1,9 @@
 # Mapa do código e guia da limpeza
 
+Este documento registra a refatoração anterior aos ataques. A etapa seguinte,
+já implementada, está em [Ataques do jogador](player_attacks.md): inclui dano,
+quatro armas e a vida do inimigo compartilhada com o ACT.
+
 Esta etapa preserva a jogabilidade e reorganiza os nomes, arquivos e funções.
 Não altera layout, controles, áudio, personalidade dos inimigos nem valores de itens.
 As capturas de desenvolvimento ficam em `artifacts/previews/`.
@@ -140,11 +144,13 @@ quando necessário. PNGs gerados e caches `.pyc` não devem ser versionados.
 
 A suíte anterior passou antes da mudança. Os testes foram atualizados para os
 imports e nomes novos, preservando as verificações. Dois testes adicionais
-verificam comandos explícitos e opções reordenadas: agora são 79 testes.
+verificam comandos explícitos e opções reordenadas: eram 79 testes nesta etapa;
+com os ataques, a suíte passou a 101.
 
 `tests/check_visual_parity.py` compara pixels de 24 telas locais sem chamar IA.
 A referência em `tests/fixtures/visual_baseline_windows.json` foi gerada da versão
-anterior à refatoração em Windows com pygame-ce 2.5.8. Outra versão de SDL/fontes
+anterior à refatoração e depois atualizada para a mudança intencional do FIGHT,
+em Windows com pygame-ce 2.5.8. Outra versão de SDL/fontes
 pode produzir pixels diferentes; por isso esse teste visual não bloqueia o CI Linux.
 
 Os prompts e as regras da IA foram preservados, e a rede não é necessária para
@@ -154,5 +160,5 @@ Black padroniza indentação e quebras de linha com configuração em `pyproject
 É uma ferramenta opcional de desenvolvimento, listada em `requirements-dev.txt`,
 sem mudar as bibliotecas exigidas para jogar.
 
-O próximo objetivo continua sendo ataque de espada e dano; depois, defesa,
-turnos e derrota. Esta limpeza não implementa nem antecipa essas mecânicas.
+Após esta limpeza, foram implementados os quatro ataques e o dano. A próxima
+etapa é defesa, turnos e derrota, descrita em `player_attacks.md`.

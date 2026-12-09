@@ -21,6 +21,11 @@ def create_starting_backpack():
         creator.create_magic_staff("Old Staff", 25, 0.40, 1, "Um cajado antigo.", 14, 4)
     )
     backpack.add_item(
+        creator.create_axe(
+            "Training Axe", 25, 0.80, 1, "Antecipe o alvo e lance.", 16, 5
+        )
+    )
+    backpack.add_item(
         creator.create_item(
             "Shiny Stone",
             2,

@@ -1,4 +1,4 @@
-"""Estado do menu e da conversa ACT, separado do desenho."""
+"""Regras da batalha: menu, ACT, itens, dano e condições de vitória."""
 
 from enum import Enum, auto
 
@@ -7,11 +7,13 @@ from battle.setup import create_starting_backpack
 from models.entities import Player
 from models.items import Potion, Weapon
 from battle.enemies import ENEMIES
+from battle.damage import calculate_attack_damage
 
 
 class BattleState(Enum):
     PLAYER_MENU = auto()
-    ACTION_PREVIEW = auto()
+    PLAYER_ATTACK = auto()
+    ATTACK_RESULT = auto()
     ACT_INPUT = auto()
     ACT_WAITING = auto()
     ACT_RESPONSE = auto()
@@ -21,16 +23,16 @@ class BattleState(Enum):
 
 
 class BattleController:
-    """Regras de um encontro: dados, conversa, mochila e vitória pacífica.
+    """Regras de um encontro: dados, conversa, mochila, ataques e vitória.
 
     Não recebe eventos do Pygame nem desenha. A tela chama seus métodos para
     executar uma intenção e depois consulta state e dialogue_lines.
     """
 
-    # Dados de demonstração até a integração das entidades nas próximas etapas.
     def __init__(self, act_conversation=None, enemy_key="frog"):
         self.state = BattleState.PLAYER_MENU
         profile = ENEMIES[enemy_key]
+        self.enemy = profile["factory"]()
         self.enemy_name = profile["factory"].NAME
         self.enemy_theme = enemy_key
         self.player_name = "PLAYER"
@@ -41,7 +43,7 @@ class BattleController:
         self.act_conversation = (
             act_conversation
             if act_conversation is not None
-            else ActConversation(enemy_factory=profile["factory"])
+            else ActConversation(enemy_factory=profile["factory"], enemy=self.enemy)
         )
         self.act_text = ""
         self.act_score = 0
@@ -49,6 +51,10 @@ class BattleController:
         self.act_error = False
         self.act_has_response = False
         self.item_action_succeeded = False
+        self.attack_weapon = None
+        self.attack_result = None
+        self.attack_damage = 0
+        self.victory_reason = None
 
     def select_action(self, action):
         """Abre uma ação somente a partir do menu principal da batalha."""
@@ -65,14 +71,57 @@ class BattleController:
                 self.state = BattleState.ITEM_MENU
             elif action == "MERCY":
                 self.state = BattleState.MERCY_MENU
-            else:
-                self.state = BattleState.ACTION_PREVIEW
+            elif action == "FIGHT":
+                weapon = self.backpack.equipped_weapon
+                self.attack_weapon = (
+                    weapon if weapon and weapon.durability_ratio > 0 else None
+                )
+                self.attack_result = None
+                self.attack_damage = 0
+                self.state = BattleState.PLAYER_ATTACK
+
+    def resolve_attack(self, result):
+        """Registra dano e desgaste uma vez; o desenho nunca altera HP."""
+        if self.state != BattleState.PLAYER_ATTACK:
+            return False
+        self.attack_result = result
+        damage = calculate_attack_damage(
+            result.accuracy,
+            self.attack_weapon,
+            self.player.strength_bonus,
+            result.target_bonus,
+        )
+        self.attack_damage = min(self.enemy.current_hp, damage)
+        self.enemy.current_hp = max(0, self.enemy.current_hp - damage)
+        if self.attack_weapon is not None:
+            weapon = self.attack_weapon
+            weapon.durability = max(
+                0, round(weapon.durability - weapon.max_durability * 0.05, 6)
+            )
+            if weapon.durability <= 0:
+                self.backpack.equipped_weapon = None
+        self.state = BattleState.ATTACK_RESULT
+        return True
+
+    def finish_attack_result(self):
+        """Depois da leitura, encerra a luta ou devolve a vez ao menu provisório."""
+        if self.state != BattleState.ATTACK_RESULT:
+            return
+        if self.enemy.current_hp <= 0:
+            self.victory_reason = "defeated"
+            self.state = BattleState.VICTORY
+            self.action = None
+        else:
+            self.state = BattleState.PLAYER_MENU
+            self.return_to_menu()
 
     def send_act(self, message):
         """Inicia uma única requisição, se a barra de conversa estiver ativa."""
         if (
             self.state != BattleState.ACT_INPUT
-            or not self.act_conversation.send_message(message)
+            or not self.act_conversation.send_message(
+                message, self.enemy.current_hp, self.enemy.max_hp
+            )
         ):
             return False
         self.act_has_response = False
@@ -82,7 +131,11 @@ class BattleController:
     def update(self):
         """Recolhe uma resposta pronta. True pede à tela que atualize o diálogo."""
         result = self.act_conversation.get_completed_response()
-        if result is None or self.state == BattleState.VICTORY:
+        if (
+            result is None
+            or self.state == BattleState.VICTORY
+            or self.enemy.current_hp <= 0
+        ):
             return False
         was_mercy_available = self.mercy_available
         self.act_text = result["dialogue"]
@@ -110,20 +163,25 @@ class BattleController:
         self.state = BattleState.ACT_INPUT
 
     def return_to_menu(self):
-        if self.state == BattleState.VICTORY:
+        if self.state in (BattleState.VICTORY, BattleState.ATTACK_RESULT):
             return
         self.action = None
         self.state = BattleState.PLAYER_MENU
 
     @property
     def mercy_available(self):
-        return self.act_convinced and self.state != BattleState.VICTORY
+        return (
+            self.act_convinced
+            and self.enemy.current_hp > 0
+            and self.state != BattleState.VICTORY
+        )
 
     def spare_enemy(self):
         """A aceitação da IA libera a opção, mas só esta confirmação vence a luta."""
         if self.state != BattleState.MERCY_MENU or not self.mercy_available:
             return False
         self.state = BattleState.VICTORY
+        self.victory_reason = "spared"
         self.action = None
         return True
 
@@ -179,6 +237,12 @@ class BattleController:
                 )
             return (f"* {self.enemy_name} observa voce.", "* Escolha uma acao.")
         if self.state == BattleState.VICTORY:
+            if self.victory_reason == "defeated":
+                return (
+                    "* Voce venceu!",
+                    f"{self.enemy_name} foi derrotado.",
+                    "Vitoria por combate.",
+                )
             return (
                 "* Voce venceu!",
                 f"{self.enemy_name} foi poupado.",
@@ -208,7 +272,6 @@ class BattleController:
             )
         if self.state == BattleState.ACT_RESPONSE:
             return (self.act_text,)
-        messages = {
-            "FIGHT": f"Tipo de ataque: {self.backpack.attack_type.upper()}.\nO minijogo da arma entrara aqui.",
-        }
-        return (f"* {self.action}", messages[self.action])
+        if self.state in (BattleState.PLAYER_ATTACK, BattleState.ATTACK_RESULT):
+            return (f"* FIGHT: {self.backpack.attack_type.upper()}",)
+        return ("* Escolha uma acao.",)

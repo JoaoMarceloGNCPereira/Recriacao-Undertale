@@ -328,3 +328,22 @@ class ItemFactory:
             weapon_type="staff",
         )
         return weapon
+
+    def create_axe(
+        self, name, price, durability, rarity, description, max_damage, min_damage
+    ):
+        """Machado usa o mesmo modelo Weapon e um minijogo de lançamento."""
+        return Weapon(
+            name,
+            price,
+            1,
+            durability,
+            rarity,
+            description,
+            max_damage,
+            min_damage,
+            hit_chance=1,
+            critical_chance=0,
+            damage_multiplier=2,
+            weapon_type="axe",
+        )

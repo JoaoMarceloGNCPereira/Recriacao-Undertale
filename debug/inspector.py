@@ -33,6 +33,8 @@ class DebugInspector:
             layout.enemy_rect,
             {
                 "enemy_name": data.enemy_name,
+                "current_hp": data.enemy.current_hp,
+                "max_hp": data.enemy.max_hp,
                 "act_score": data.act_score,
                 "act_convinced": data.act_convinced,
                 "content": "Enemy placeholder + name",
@@ -78,6 +80,11 @@ class DebugInspector:
                     ),
                 },
             )
+
+        if data.state.name in ("PLAYER_ATTACK", "ATTACK_RESULT"):
+            for name, rect, attributes in screen.attack_view.debug_regions():
+                self.add(name, rect, attributes)
+            return
 
         inventory_open = data.state.name == "ITEM_MENU"
         panel = (
