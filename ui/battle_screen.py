@@ -37,7 +37,10 @@ class BattleScreen:
         self.dialogue.set_text("\n".join(self.controller.dialogue_lines),
                                animate=self.controller.state in (
                                    BattleState.ACTION_PREVIEW, BattleState.ACT_RESPONSE, BattleState.VICTORY))
-        if self.controller.state == BattleState.ACT_INPUT:
+        self.set_input_focus()
+
+    def set_input_focus(self, allowed=True):
+        if allowed and self.controller.state == BattleState.ACT_INPUT:
             pygame.key.start_text_input()
             pygame.key.set_repeat(400, 35)
         else:
@@ -125,6 +128,7 @@ class BattleScreen:
         if self.act_open or self.controller.state == BattleState.ITEM_MENU:
             frame.size = (112, 112)
             frame.center = (area.centerx, 104)
+        self.enemy_frame = frame
         pygame.draw.rect(surface, theme.DARK, frame, 1)
         for text, y, size, color in (
             ("SPRITE", frame.centery - 10, 18, theme.MUTED),

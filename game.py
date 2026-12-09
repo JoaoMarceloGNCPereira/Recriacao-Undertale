@@ -5,6 +5,7 @@ from battle.controller import BattleController
 from ui.battle_screen import BattleScreen
 from ui.layout import DEFAULT_WINDOW_SIZE
 from ui.viewport import Viewport
+from debug_inspector import DebugInspector
 
 
 class GameApp:
@@ -15,6 +16,8 @@ class GameApp:
         self.controller = BattleController(act_chat=act_chat)
         self.screen = BattleScreen(self.controller)
         self.running = True
+        self.inspector = DebugInspector()
+        self.mouse_position = pygame.mouse.get_pos()
 
     def process_event(self, event):
         if event.type == pygame.QUIT:
@@ -22,12 +25,25 @@ class GameApp:
             return
         # Consulta o tamanho atual: o Pygame atualiza a janela ao redimensionar.
         self.viewport.resize(self.window.get_size())
+        if hasattr(event, "pos"):
+            self.mouse_position = event.pos
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
+            if not getattr(event, "repeat", False):
+                self.inspector.enabled = not self.inspector.enabled
+                self.screen.set_input_focus(allowed=not self.inspector.enabled)
+            return
+        if self.inspector.enabled:
+            return  # Inspecionar não seleciona, envia, consome nem equipa nada.
         position = self.viewport.to_logical(event.pos) if hasattr(event, "pos") else None
         self.screen.handle_event(event, position)
 
     def draw(self):
         self.viewport.resize(self.window.get_size())
         self.screen.draw(self.viewport.canvas)
+        if self.inspector.enabled:
+            self.inspector.collect(self.screen)
+            position = self.viewport.to_logical(self.mouse_position)
+            self.inspector.draw(self.viewport.canvas, position, self.screen.fonts)
         self.viewport.present(self.window)
 
     def update(self, dt):

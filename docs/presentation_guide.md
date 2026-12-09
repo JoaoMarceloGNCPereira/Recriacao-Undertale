@@ -27,6 +27,7 @@ Não apresente o protótipo como um jogo completo: ataque, defesa, sprites finai
 | Outros inimigos | Classes existentes para sapo, esqueleto e cavaleiro; a interface atual usa Froggit. |
 | Executável | Caminhos preparados; ainda não há build validado em uma máquina sem Python. |
 | Salvamento e lobby | Não implementados. Dados da partida ficam em memória. |
+| Inspetor visual | F3 mostra limites e atributos dos componentes sob o mouse, sem edição. |
 
 ## 3. O que foi feito até aqui
 
@@ -72,6 +73,7 @@ As classes originais `Item`, `Potion`, `Weapon`, `Backpack` e `ItemsCreator` for
 |---|---|
 | `Main.py` | Argumentos de tamanho, inicialização e encerramento do Pygame. |
 | `game.py` | Loop de eventos, atualização e desenho. |
+| `debug_inspector.py` | Lista das regiões visíveis, destaque das caixas e tooltip de atributos. |
 | `ui/layout.py` | Posições e tamanhos lógicos. |
 | `ui/viewport.py` | Escala da janela e conversão do mouse. |
 | `ui/panel.py`, `button.py`, `menu.py` | Regiões, aparência e seleção dos botões. |
@@ -163,7 +165,7 @@ Sem arma válida, `attack_type` retorna `sword`. Isso prepara a futura animaçã
 
 1. Abra pelo `run.bat`. Explique ambiente virtual e dependências em uma frase.
 2. Mostre a seleção dos botões com teclado e mouse. Redimensione a janela e confira os cliques.
-3. Entre em ITEM. Mostre as três páginas, quantidade e durabilidade.
+3. Entre em ITEM. Mostre as três páginas, quantidade e durabilidade. Ligue F3 e passe sobre uma poção para mostrar os campos reais do objeto; desligue F3 para continuar usando o jogo.
 4. Equipe o arco e observe `EQ`. Confirme novamente para desequipar. Mostre que a arma continua na mochila.
 5. Use uma poção de força ou defesa e observe quantidade e bônus. A vida começa cheia: a poção de cura é preservada, pois não teria efeito.
 6. Abra FIGHT e explique que o tipo de ataque está conectado ao equipamento, mas o minijogo ainda é futuro.
@@ -197,7 +199,9 @@ Antes da apresentação, confira instalação, conexão e chave. Tenha capturas 
 
 **O que ainda é provisório?** Arte, FIGHT, defesa, recompensas, escolha de inimigo e persistência. A mochila inicial é de demonstração e reinicia ao abrir o jogo.
 
-**Como foram feitos os testes?** A suíte atual tem 44 testes automatizados e um smoke test gráfico. Usa tela virtual e respostas controladas para testar sem rede. Também fizemos chamadas reais ao Gemini em etapas anteriores; uma delas retornou 35% para Froggit enquanto o jogo desenhou 379 frames na espera. Esses números são exemplos de um teste, não resultados garantidos.
+**Como foram feitos os testes?** A suíte atual tem 54 testes automatizados e um smoke test gráfico. Usa tela virtual e respostas controladas para testar sem rede. Também fizemos chamadas reais ao Gemini em etapas anteriores; uma delas retornou 35% para Froggit enquanto o jogo desenhou 379 frames na espera. Esses números são exemplos de um teste, não resultados garantidos.
+
+**O modo dev altera os dados?** Não existe edição de atributos. Ele lê retângulos e valores e desenha uma camada por cima. Durante a inspeção, os cliques e teclas de ação ficam bloqueados. O loop continua atualizando animações e eventuais respostas de IA, por isso valores ainda podem mudar pelo funcionamento normal do jogo.
 
 ## 8. Próximas etapas, em ordem
 
@@ -263,3 +267,17 @@ Comandos para verificar o projeto:
 O teste manual `tests/check_live_act.py` usa a API real e sua cota; não é parte da suíte automática. Os testes locais passaram no fechamento documentado. O workflow está configurado para repetir verificações no GitHub, mas o status de uma execução remota deve ser conferido no próprio serviço.
 
 Ao retomar, o próximo objetivo é uma espada funcionando contra Froggit. Manteremos a regra de evolução: um incremento pequeno, explicação do que mudou, verificação e uma versão utilizável antes de acrescentar a próxima mecânica.
+
+## 10. Extra de apresentação: inspetor visual
+
+F3 liga e desliga o inspetor. Escolhemos uma tecla de função para não retirar caracteres da barra do ACT. O arquivo separado `debug_inspector.py` não é um framework de dev tools: contém uma lista de regiões e funções curtas para localizar e destacar o que está sob o mouse.
+
+Cada região tem nome, retângulo e atributos. `collect()` lê esses dados da tela atual. `find_at()` testa se o ponto do mouse está dentro de cada retângulo. Se um item está dentro de um painel, ambos recebem borda azul; a menor caixa recebe amarelo e tem suas informações exibidas. Entre os botões, dá para selecionar visualmente o painel invisível que organiza o menu.
+
+A caixa de atributos tem uma linha por campo e tenta ficar fora do elemento. Se um texto for longo, ele é abreviado na visualização. O valor original permanece intacto. Os números da geometria são da tela lógica, então vale demonstrar que continuam iguais mesmo com a janela ampliada.
+
+Exemplo de fala durante a demonstração:
+
+> Aqui aparece um objeto Potion, que herda de Item. Quantidade, durabilidade e efeitos são valores desse objeto, e não textos inventados para a tela. A borda externa mostra o painel que contém a lista. Quando desligo o inspetor, os mesmos objetos voltam a responder aos comandos normais do jogo.
+
+O modo dev bloqueia o encaminhamento de eventos para as ações, mas não pausa animações nem chamadas já iniciadas. Ele não envia outra mensagem ao Gemini, não usa itens e não equipa armas. Os testes verificam isso, a conversão do mouse após redimensionar, as bordas de regiões aninhadas, a seleção apenas dos itens da página visível e a caixa de informações perto das bordas da tela.

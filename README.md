@@ -2,6 +2,8 @@
 
 Protótipo de um jogo inspirado em Undertale, feito com Python e Pygame.
 
+**F3** liga/desliga o inspetor visual de leitura: passe o mouse para ver os limites dos componentes e seus atributos. Veja [como usar na apresentação](#inspetor-visual-para-a-apresentação).
+
 Para estudar o código e preparar a apresentação, leia o [guia de apresentação e próximas etapas](docs/presentation_guide.md). Ele reúne o que já foi feito, explicações, roteiro de demonstração, perguntas prováveis e o plano de continuidade.
 
 ## Rodar no Windows
@@ -279,3 +281,33 @@ Os efeitos são aplicados por `BattleController.use_inventory_item()`. `Inventor
 Por enquanto, FIGHT mostra o tipo de ataque selecionado. `sword` é a base para a futura animação padrão, inclusive sem arma equipada; os minijogos e os efeitos dos bônus no combate ainda serão implementados.
 
 Os testes cobrem os construtores antigos, efeitos e consumo de poções, remoção da última unidade, mochila vazia, equipamento, arma quebrada, páginas e cliques redimensionados, além do fluxo ACT → MERCY → vitória e respostas atrasadas da IA.
+
+## Inspetor visual para a apresentação
+
+Pressione **F3**, passe o mouse pelos elementos e pressione F3 novamente para voltar ao jogo. A tecla foi escolhida para deixar caracteres como a crase disponíveis no ACT. O botão X da janela continua funcionando no modo de inspeção.
+
+O arquivo `debug_inspector.py` contém uma classe simples, `DebugInspector`. Ela reúne uma lista de regiões: nome, `pygame.Rect` e um dicionário de informações. Lê os retângulos dos componentes atuais, sem modificar os objetos inspecionados.
+
+- Bordas **azuis**: regiões sob o mouse, incluindo seus painéis externos.
+- Borda **amarela**: a menor região sob o mouse, cujos atributos aparecem na caixa.
+- Entre os botões: aparece o painel do menu que normalmente não tem borda visível.
+- No diálogo: aparecem fonte, página, linhas por página, velocidade e texto.
+- Na barra ACT: aparecem texto, limite de caracteres e estado da entrada.
+- Nos itens: aparecem os atributos de seus objetos `Item`, `Potion` ou `Weapon`, como quantidade, durabilidade e efeitos.
+- No status e no inimigo: aparecem os dados correspondentes à região.
+
+Cada atributo ocupa uma linha. Valores muito longos são abreviados com reticências apenas na visualização. Os números dos retângulos são coordenadas lógicas de 640×480; os cliques e o hover continuam funcionando após redimensionar.
+
+O desenho testa posições acima, abaixo e ao lado do elemento para manter o tooltip dentro da tela e cobrir o mínimo possível do objeto. Um painel que ocupa quase toda a tela pode não deixar espaço completamente livre.
+
+Enquanto o inspetor está ativo, os eventos não chegam aos comandos do jogo: passar o mouse não muda seleção, clicar não consome itens e Enter não envia mensagens. As atualizações normais, como digitação progressiva e chegada de uma resposta pendente da IA, continuam acontecendo. Isso é observação dos dados atuais, sem controles para editá-los.
+
+Para mostrar ao professor: abra ITEM, ligue F3 e passe sobre uma poção. A classe e os campos são os mesmos de `Items.py`. Depois, saia do inspetor, volte ao menu e ligue novamente sobre o espaço entre os botões para demonstrar o container invisível.
+
+Como funciona, em três passos:
+
+1. `collect()` monta a lista dos elementos visíveis nesta tela/página.
+2. `find_at()` usa `rect.collidepoint()` e ordena os resultados pela área. A menor caixa é a mais específica.
+3. `draw()` desenha os contornos e o retângulo com as informações por cima da tela pronta.
+
+`game.py` trata F3 e bloqueia as ações durante a inspeção. `BattleScreen.set_input_focus()` desativa a entrada nativa de texto no modo dev e a restaura ao sair, preservando o rascunho. O inspetor não percorre o cliente Gemini nem configurações de API; seus dados vêm dos componentes e dos itens listados explicitamente.
