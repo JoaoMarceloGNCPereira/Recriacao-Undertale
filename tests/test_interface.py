@@ -66,7 +66,7 @@ class InteractionTests(unittest.TestCase):
         self.assertEqual(self.app.screen.menu.selected_action, "FIGHT")
         self.key(pygame.K_RIGHT)
         self.key(pygame.K_RETURN)
-        self.assertEqual(self.app.controller.state, BattleState.ACTION_PREVIEW)
+        self.assertEqual(self.app.controller.state, BattleState.ACT_INPUT)
         self.assertEqual(self.app.controller.action, "ACT")
         self.key(pygame.K_RIGHT)  # A prévia não deve responder à navegação do menu.
         self.assertEqual(self.app.screen.menu.selected_action, "ACT")
@@ -99,10 +99,10 @@ class InteractionTests(unittest.TestCase):
         self.app.process_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(640, 450), button=3))
         self.assertEqual(self.app.controller.state, BattleState.PLAYER_MENU)
 
-    def test_act_pages_can_be_read_and_finished(self):
-        self.key(pygame.K_RIGHT)
+    def test_preview_pages_can_be_read_and_finished(self):
         self.key(pygame.K_RETURN)
         box = self.app.screen.dialogue
+        box.set_text("Um texto longo para reler as paginas de demonstracao. " * 12)
         self.assertGreater(len(box.pages), 1)
         self.app.update(0.1)
         self.assertGreater(box.visible_characters, 0)

@@ -8,11 +8,11 @@ from ui.viewport import Viewport
 
 
 class GameApp:
-    def __init__(self, window_size=DEFAULT_WINDOW_SIZE):
+    def __init__(self, window_size=DEFAULT_WINDOW_SIZE, act_chat=None):
         self.window = pygame.display.set_mode(window_size, pygame.RESIZABLE)
         pygame.display.set_caption("Undertale - Battle Prototype")
         self.viewport = Viewport(self.window.get_size())
-        self.controller = BattleController()
+        self.controller = BattleController(act_chat=act_chat)
         self.screen = BattleScreen(self.controller)
         self.running = True
 

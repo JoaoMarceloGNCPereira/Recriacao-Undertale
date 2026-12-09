@@ -11,6 +11,7 @@ import pygame
 
 from ui.text_box import TextBox
 from ui.theme import FontBook
+from ui.theme import measure_text, WORD_SPACING
 
 
 class TextBoxTests(unittest.TestCase):
@@ -32,7 +33,7 @@ class TextBoxTests(unittest.TestCase):
         for page in box.pages:
             lines = page.split("\n")
             self.assertLessEqual(len(lines), box.lines_per_page)
-            self.assertTrue(all(box.font.size(line)[0] <= box.rect.width for line in lines))
+            self.assertTrue(all(measure_text(box.font, line) <= box.rect.width for line in lines))
         self.assertLessEqual(box.lines_per_page * box.line_height,
                              box.rect.height - box.footer_height)
 
@@ -87,6 +88,11 @@ class TextBoxTests(unittest.TestCase):
         surface.set_clip(parent_clip)
         box.draw(surface)
         self.assertEqual(surface.get_clip(), parent_clip)
+
+    def test_extra_word_spacing_is_included_in_measurement(self):
+        font = self.fonts.get(20)
+        self.assertEqual(measure_text(font, "ola mundo"),
+                         font.size("ola")[0] + font.size(" ")[0] + WORD_SPACING + font.size("mundo")[0])
 
 
 if __name__ == "__main__":

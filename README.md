@@ -26,7 +26,7 @@ py -m venv .venv
 
 ## Chave da IA (opcional)
 
-A janela principal desta etapa é uma prévia da interface: os quatro botões abrem explicações do espaço reservado a cada ação. Ainda não há combate, inventário, digitação gráfica ou chamadas à IA nessa janela. O script `test_act.py` continua separado para testar a conversa real.
+A janela principal já permite conversar com Froggit no ACT, digitando e recebendo respostas reais dentro do painel. FIGHT, ITEM e MERCY ainda são prévias; combate e inventário serão implementados depois. O script `test_act.py` continua disponível para testar a conversa pelo terminal.
 
 O protótipo principal abre sem IA. Para usar inimigos com conversa por Gemini, copie `.env.example` para `.env` e coloque sua chave:
 
@@ -124,9 +124,11 @@ O desenho e o clique usam o **mesmo retângulo** do botão. Como o mouse chega e
 | `ui/menu.py` | Navegação e confirmação de ações por eventos. |
 | `ui/battle_screen.py` | Composição visual e encaminhamento da entrada. |
 | `ui/text_box.py` | Quebra de linhas, páginas, digitação progressiva e indicadores de leitura. |
-| `battle/controller.py` | Estado da prévia e dados demonstrativos de vida/jogador. |
+| `ui/text_input.py` | Barra de texto, Backspace, Enter e cursor piscante. |
+| `battle/controller.py` | Estados do menu e ACT, respostas e convencimento. |
+| `battle/act_chat.py` | Requisição à IA em uma thread e entrega da resposta por uma fila. |
 
-`Buttons.py` e `Renderer.py` são os protótipos antigos e foram marcados como legados para comparação; o novo `Main.py` não os importa. `BattleSystem.py`, `Entities.py` e a integração de IA serão conectados à interface em etapas posteriores, sem alterar suas regras nesta etapa.
+`Buttons.py` e `Renderer.py` são os protótipos antigos e foram marcados como legados para comparação; o novo `Main.py` não os importa. `BattleSystem.py` também continua como protótipo antigo. O ACT gráfico reutiliza `Entities.Frog` e `AI_Chat.EnemyAIChat` através de `battle/act_chat.py`.
 
 ### Eventos e estado, como na calculadora
 
@@ -134,7 +136,7 @@ O padrão continua sendo `for event in pygame.event.get()`: receber os eventos d
 
 O controlador passa de `PLAYER_MENU` para `ACTION_PREVIEW`. A prévia mostra um texto e recebe Esc ou botão direito para voltar; ela não executa a mecânica futura. Só o menu ativo recebe navegação entre ações. Na prévia, as setas navegam pelo texto. Esse controle de foco será importante no ACT, para a digitação não ativar outras partes da tela.
 
-Na etapa de entrada de texto, seguiremos esse mesmo modelo. `KEYDOWN` cuidará de Enter e Backspace; `TEXTINPUT` será usado para o texto digitado, incluindo acentos. O envio à IA ficará em background, enquanto o loop continuará desenhando. Essa parte ainda não foi implementada.
+Na terceira etapa, a entrada de texto foi implementada nesse mesmo modelo: `KEYDOWN` cuida de Enter e Backspace; `TEXTINPUT` recebe o texto digitado, incluindo acentos. O envio à IA fica em background, enquanto o loop continua desenhando.
 
 ### Verificações desta etapa
 
@@ -147,7 +149,7 @@ Os testes verificam alinhamento, separação entre regiões, conversão do mouse
 
 ## Texto: segunda etapa
 
-Abra a janela e escolha **ACT** para experimentar uma fala local longa. Ela não vem da IA: serve para verificar a leitura antes de acrescentar rede e entrada de texto.
+Na segunda etapa, o ACT usava uma fala local longa para testar a leitura. Na terceira etapa descrita abaixo, esse exemplo foi substituído pela conversa real. O componente de leitura continua sendo o mesmo.
 
 ### Por que usamos páginas
 
@@ -176,6 +178,53 @@ Toda a leitura fica em uma única classe, `TextBox`, sem novas bibliotecas:
 
 `dt` é o tempo em segundos desde o frame anterior: `clock.tick(60) / 1000`. O loop chama `update(dt)` e depois desenha. Não há `sleep()`, `input()` nem um segundo loop esperando a digitação terminar. Por isso a janela continua recebendo eventos enquanto as letras aparecem. Para mudar a velocidade, altere `characters_per_second` no construtor de `TextBox`.
 
-O texto de demonstração continua em `battle/controller.py`. Quando ligarmos a IA, poderemos entregar sua resposta ao mesmo `set_text()`; não será necessário refazer paginação ou animação. A próxima etapa será a barra de entrada usando os eventos do Pygame, no estilo da calculadora.
+Na terceira etapa, as respostas da IA passaram a ser entregues ao mesmo `set_text()`, reaproveitando a paginação e a animação.
 
 Os testes também verificam palavras muito longas, acentos, quebras explícitas, texto vazio, preservação do conteúdo nas páginas, velocidade por tempo, avanço/retorno e botão direito. O teste gráfico agora atualiza a animação antes de desenhar a prévia.
+
+## ACT com IA: terceira etapa
+
+Abra `run.bat`, selecione ACT e digite na barra inferior do painel. Enter envia. A barra fica desativada durante a espera e durante a leitura. Enter ou clique no texto completa a página e avança; no fim da resposta, Enter libera a barra para outra mensagem. Esc ou botão direito volta ao menu, preservando o rascunho.
+
+O campo tem limite de 300 caracteres, aceita espaços e acentos e apaga com Backspace (inclusive mantendo a tecla pressionada). A edição é simples, sempre no final do texto. Mensagens vazias não são enviadas. Quando a mensagem fica maior que a barra, ela mostra o trecho final sem apagar o restante.
+
+O painel ACT é um pouco mais alto para reservar espaço à barra sem sobrepor resposta, rodapé ou status de vida. O indicador de convencimento mostra o valor devolvido pela IA. Ele ainda não encerra a batalha nem executa MERCY: essas regras entram na etapa de combate.
+
+### Entrada parecida com a calculadora
+
+`TextInput` guarda uma string chamada `text`. O fluxo é:
+
+1. `TEXTINPUT`: acrescentar `event.text` à string. Diferente de usar também `KEYDOWN.unicode`, isso evita inserir o mesmo caractere duas vezes e trata texto com acentos pelo mecanismo do Pygame.
+2. `KEYDOWN` de Backspace: usar `text[:-1]`.
+3. `KEYDOWN` de Enter: devolver o texto para o controlador enviar.
+
+Espaço, A e D continuam sendo texto quando a barra está ativa. Eles não acionam o menu. `start_text_input()` e `stop_text_input()` acompanham o estado da tela.
+
+### Como a espera não trava a janela
+
+Há apenas uma classe para a comunicação assíncrona, `ActChat`, usando `Thread` e `Queue` da biblioteca padrão:
+
+- `send()` marca a conversa como ocupada e inicia uma thread para a requisição. Isso impede dois envios simultâneos.
+- Na primeira mensagem, a thread cria um `Frog`, que usa o cliente Gemini existente. O mesmo inimigo/cliente é reaproveitado nas próximas mensagens, mantendo o histórico.
+- A thread coloca um resultado na fila: diálogo, score, convencimento ou erro. Ela não desenha nem altera componentes do Pygame.
+- A cada frame, `poll()` verifica a fila sem esperar. Quando há resposta, o controlador muda o estado e a tela entrega o diálogo ao `TextBox`.
+
+Os estados são `ACT_INPUT` (digitar), `ACT_WAITING` (aguardar) e `ACT_RESPONSE` (ler). Ao terminar a leitura, voltamos a `ACT_INPUT`. Os outros menus mantêm seus estados anteriores.
+
+Sair do ACT enquanto a chamada está pendente não cancela a requisição: ela termina em background. A resposta fica guardada para a próxima entrada no ACT e não força o jogador a sair de outro menu. Falhas de rede, chave e respostas vazias viram mensagens legíveis; depois da leitura, o campo conserva a mensagem para permitir nova tentativa. Após mudar uma chave já carregada no `.env`, reinicie o jogo.
+
+O jogo abre sem chave e só cria o cliente no primeiro envio. O timeout de cada chamada à API está configurado em 30 segundos. Cada instalação continua fornecendo sua própria chave externa ao futuro executável.
+
+### Espaçamento entre palavras
+
+`WORD_SPACING = 3`, em `ui/theme.py`, acrescenta três pixels lógicos a cada espaço no diálogo e na entrada. `measure_text()` calcula a largura com esse acréscimo; `draw_spaced_text()` usa o mesmo valor para desenhar. Assim a linha não parece caber no cálculo e estoura no desenho. Para deixar o texto mais ou menos espaçado, basta alterar essa constante.
+
+### Como testar
+
+A suíte automática usa um inimigo falso para validar o fluxo sem rede nem chave, incluindo espera, envios duplicados, resposta longa, reentrada, erros e nova tentativa. Não há respostas simuladas escondidas na execução normal: a janela usa Gemini de verdade.
+
+O teste manual abaixo envia **uma mensagem real** pelo mesmo fluxo de eventos da interface, desenha enquanto aguarda e salva a primeira página. Requer rede, dependências e chave, e usa a cota da API. Não é executado no CI:
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 tests\check_live_act.py --screenshot interface_preview_act.png
+```

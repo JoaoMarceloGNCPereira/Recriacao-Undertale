@@ -10,6 +10,20 @@ YELLOW = (255, 255, 0)
 RED = (255, 32, 48)
 MUTED = (140, 140, 140)
 DARK = (38, 38, 38)
+WORD_SPACING = 3  # Pixels extras em cada espaço, além do espaço da própria fonte.
+
+
+def measure_text(font, text):
+    return sum(font.size(word)[0] for word in text.split(" ")) + text.count(" ") * (
+        font.size(" ")[0] + WORD_SPACING
+    )
+
+
+def draw_spaced_text(surface, font, text, position, color=WHITE):
+    x, y = position
+    for word in text.split(" "):
+        surface.blit(font.render(word, False, color), (x, y))
+        x += font.size(word)[0] + font.size(" ")[0] + WORD_SPACING
 
 
 class FontBook:

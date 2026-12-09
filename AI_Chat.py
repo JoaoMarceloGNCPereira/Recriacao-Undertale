@@ -40,6 +40,7 @@ class EnemyAIChat:
         f"Você é {enemy_name}, um monstro em uma batalha estilo Undertale."
         f" Sua personalidade e objetivos são: {personality}. "
         "O jogador está conversando com você usando o botão ACT para te convencer a parar de lutar. "
+        "Responda em português, em até 90 palavras, sem formatação Markdown. "
         "A cada mensagem, você receberá a sua vida atual (HP). Regra de comportamento sobre o HP: "
         "- Se você for covarde/simples, quanto menos HP você tiver, mais amedrontado você fica, facilitando seu convencimento. "
         "- Se você for sanguinário, orgulhoso ou malvado, quanto menos HP você tiver, mais furioso ou desesperado você fica, tornando-se MAIS DIFÍCIL de convencer (exigindo argumentos muito mais fortes). "
@@ -68,11 +69,13 @@ class EnemyAIChat:
     )
 
     response = self.chat.send_message(hp_context)
-    response_text = response.text
+    response_text = (response.text or "").strip()
+    if not response_text:
+      raise RuntimeError("A IA retornou uma resposta vazia. Tente novamente.")
 
     score_match = re.search(r"\[SCORE:\s*(\d+)\]", response_text)
     if score_match:
-      self.current_score = int(score_match.group(1))
+      self.current_score = max(0, min(100, int(score_match.group(1))))
       clean_text = re.sub(r"\[SCORE:\s*\d+\]", "", response_text).strip()
     else:
       clean_text = response_text

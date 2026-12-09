@@ -23,7 +23,7 @@ class TextBox:
             line = ""
             for word in paragraph.split():
                 candidate = f"{line} {word}" if line else word
-                if self.font.size(candidate)[0] <= self.rect.width:
+                if theme.measure_text(self.font, candidate) <= self.rect.width:
                     line = candidate
                     continue
                 if line:
@@ -80,13 +80,13 @@ class TextBox:
             # Uma página já lida pode aparecer inteira ao voltar.
             self.visible_characters = float(len(self.page_text))
 
-    def draw(self, surface, menu_active=False):
+    def draw(self, surface, menu_active=False, footer_hint=None):
         previous_clip = surface.get_clip()
         surface.set_clip(self.rect.clip(previous_clip))
         visible_text = self.page_text[:int(self.visible_characters)]
         for index, line in enumerate(visible_text.split("\n")):
-            label = self.font.render(line, False, theme.WHITE)
-            surface.blit(label, (self.rect.x, self.rect.y + index * self.line_height))
+            theme.draw_spaced_text(surface, self.font, line,
+                                   (self.rect.x, self.rect.y + index * self.line_height))
 
         if menu_active:
             hint = "ENTER: ESCOLHER"
@@ -96,6 +96,8 @@ class TextBox:
             hint = "ENTER / DIREITA: PROXIMA"
         else:
             hint = "ENTER: MENU | ESC / BOTAO DIREITO: VOLTAR"
+        if footer_hint is not None:
+            hint = footer_hint
         footer_y = self.rect.bottom - self.footer_height
         surface.blit(self.hint_font.render(hint, False, theme.MUTED), (self.rect.x + 20, footer_y))
 

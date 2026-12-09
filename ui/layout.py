@@ -15,3 +15,8 @@ class BattleLayout:
         # O menu é um painel sem borda visível; os filhos usam sua área interna.
         self.menu_panel = Panel((32, 436, 576, 40))
         self.button_rects = self.menu_panel.row_rects(count=4, gap=32)
+        # ACT reserva uma barra de entrada dentro de um painel um pouco mais alto.
+        self.act_panel = Panel((32, 208, 576, 178), padding=12, border_width=4)
+        area = self.act_panel.content_rect
+        self.act_input_rect = pygame.Rect(area.x, area.bottom - 32, area.width, 32)
+        self.act_dialogue_rect = pygame.Rect(area.x, area.y, area.width, area.height - 40)
