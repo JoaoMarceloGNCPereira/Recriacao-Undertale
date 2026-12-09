@@ -32,6 +32,7 @@ class ActionMenu:
                     break
         return None
 
-    def draw(self, surface, fonts):
+    def draw(self, surface, fonts, mercy_available=False):
         for index, button in enumerate(self.buttons):
-            button.draw(surface, fonts, selected=index == self.selected_index)
+            button.draw(surface, fonts, selected=index == self.selected_index,
+                        available=mercy_available and button.label == "MERCY")

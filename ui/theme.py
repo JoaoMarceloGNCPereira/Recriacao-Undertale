@@ -10,6 +10,7 @@ YELLOW = (255, 255, 0)
 RED = (255, 32, 48)
 MUTED = (140, 140, 140)
 DARK = (38, 38, 38)
+MERCY_READY = (0, 255, 170)
 WORD_SPACING = 3  # Pixels extras em cada espaço, além do espaço da própria fonte.
 
 

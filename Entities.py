@@ -9,6 +9,8 @@ class Player:
     self.y = y
     self.maxHp = maxHp
     self.currentHp = currentHp
+    self.strength_bonus = 0
+    self.defense_bonus = 0
 
 class Enemy:
 

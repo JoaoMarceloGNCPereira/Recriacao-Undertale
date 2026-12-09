@@ -26,7 +26,7 @@ py -m venv .venv
 
 ## Chave da IA (opcional)
 
-A janela principal já permite conversar com Froggit no ACT, digitando e recebendo respostas reais dentro do painel. FIGHT, ITEM e MERCY ainda são prévias; combate e inventário serão implementados depois. O script `test_act.py` continua disponível para testar a conversa pelo terminal.
+A janela principal permite conversar com Froggit no ACT, receber respostas reais, poupar pelo MERCY e acessar a mochila pelo ITEM. FIGHT ainda é uma prévia: os minijogos de ataque e a defesa entrarão depois. O script `test_act.py` continua disponível para testar a conversa pelo terminal.
 
 O protótipo principal abre sem IA. Para usar inimigos com conversa por Gemini, copie `.env.example` para `.env` e coloque sua chave:
 
@@ -125,8 +125,11 @@ O desenho e o clique usam o **mesmo retângulo** do botão. Como o mouse chega e
 | `ui/battle_screen.py` | Composição visual e encaminhamento da entrada. |
 | `ui/text_box.py` | Quebra de linhas, páginas, digitação progressiva e indicadores de leitura. |
 | `ui/text_input.py` | Barra de texto, Backspace, Enter e cursor piscante. |
+| `ui/inventory_view.py` | Lista de itens, seleção e páginas da mochila. |
 | `battle/controller.py` | Estados do menu e ACT, respostas e convencimento. |
 | `battle/act_chat.py` | Requisição à IA em uma thread e entrega da resposta por uma fila. |
+| `battle/setup.py` | Criar a mochila inicial usando os métodos de `ItemsCreator`. |
+| `Items.py` | Classes originais de itens, poções, armas e mochila, com quantidade e equipamento. |
 
 `Buttons.py` e `Renderer.py` são os protótipos antigos e foram marcados como legados para comparação; o novo `Main.py` não os importa. `BattleSystem.py` também continua como protótipo antigo. O ACT gráfico reutiliza `Entities.Frog` e `AI_Chat.EnemyAIChat` através de `battle/act_chat.py`.
 
@@ -188,7 +191,7 @@ Abra `run.bat`, selecione ACT e digite na barra inferior do painel. Enter envia.
 
 O campo tem limite de 300 caracteres, aceita espaços e acentos e apaga com Backspace (inclusive mantendo a tecla pressionada). A edição é simples, sempre no final do texto. Mensagens vazias não são enviadas. Quando a mensagem fica maior que a barra, ela mostra o trecho final sem apagar o restante.
 
-O painel ACT é um pouco mais alto para reservar espaço à barra sem sobrepor resposta, rodapé ou status de vida. O indicador de convencimento mostra o valor devolvido pela IA. Ele ainda não encerra a batalha nem executa MERCY: essas regras entram na etapa de combate.
+O painel ACT é um pouco mais alto para reservar espaço à barra sem sobrepor resposta, rodapé ou status de vida. O indicador de convencimento mostra o valor devolvido pela IA. Na quarta etapa, o convencimento passou a liberar MERCY; a batalha só termina quando o jogador confirma que quer poupar.
 
 ### Entrada parecida com a calculadora
 
@@ -228,3 +231,49 @@ O teste manual abaixo envia **uma mensagem real** pelo mesmo fluxo de eventos da
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 tests\check_live_act.py --screenshot interface_preview_act.png
 ```
+
+## MERCY e mochila: quarta etapa
+
+### Poupar o inimigo
+
+Quando a resposta do ACT indica `convinced=True`, `mercy_available` passa a ser verdadeiro. O botão MERCY fica **verde-água**, inclusive fora da seleção. O coração vermelho continua mostrando qual botão está selecionado. A cor está em `MERCY_READY`, em `ui/theme.py`.
+
+Escolher MERCY abre uma confirmação. Enter, espaço ou clique no texto confirma e leva ao estado `VICTORY`. Antes de o inimigo aceitar parar, o painel explica que é necessário conversar; confirmar não encerra a luta. Um erro de rede posterior não retira uma aceitação que já foi conquistada.
+
+A vitória é terminal nesta versão: o jogador não pode consumir itens ou voltar à batalha pelo Esc. Feche e abra o jogo para começar outro encontro. Uma resposta de IA que chegue depois da vitória não reabre a batalha. Recompensas e a rendição por pouca vida ainda não fazem parte desta etapa.
+
+### Sua estrutura de itens foi mantida
+
+Continuamos usando `Item`, `Potion`, `Weapon`, `Backpack` e `ItemsCreator` de `Items.py`. Os nomes e os argumentos antigos continuam funcionando. Espadas, arcos e cajados continuam sendo objetos `Weapon` criados por seus métodos existentes; não criamos outro modelo de inventário.
+
+| Acréscimo | Motivo |
+|---|---|
+| `Item.quantity`, padrão 1 | Representar várias unidades iguais em uma entrada da lista. |
+| `Item.durability_ratio` | Calcular a porcentagem de durabilidade, inclusive se o total for zero. |
+| `Weapon.weapon_type`, padrão `sword` | Distinguir `sword`, `bow` e `staff` sem depender do nome do item. |
+| `Backpack.equipped_weapon`, padrão `None` | Apontar para o próprio objeto da arma equipada, mantendo-a na lista. |
+| `Backpack.consume_item()` | Tirar uma unidade e remover a entrada quando a quantidade chegar a zero. |
+| `Backpack.equip_weapon()` | Equipar, trocar ou desequipar uma arma válida. |
+| `Backpack.attack_type` | Indicar o tipo de ataque; sem arma válida, retornar `sword`. |
+| `Player.strength_bonus` e `defense_bonus` | Guardar os efeitos das suas poções de força e defesa. |
+
+`removeItem()` agora também limpa a referência se a arma removida estava equipada. A vida da interface vem do seu objeto `Player`, usando `currentHp` e `maxHp`, em vez de manter outra cópia da vida no controlador.
+
+Quantidade e durabilidade são coisas diferentes: usar uma poção consome uma unidade da pilha. Equipar uma arma não gasta unidades nem durabilidade. O desgaste por atacar será tratado quando o FIGHT existir. Não há agrupamento automático por nome; duas armas podem ter o mesmo nome e durabilidades diferentes, por isso permanecem entradas separadas.
+
+### Como usar a mochila
+
+Escolha ITEM. Cima/baixo ou W/S selecionam um item; esquerda/direita ou A/D mudam de página. Também é possível clicar nas setas e nos itens. Cada página tem três entradas, com quantidade e durabilidade. `EQ` marca a arma equipada.
+
+- **Poção:** Enter, espaço ou clique usa uma unidade. A cura respeita `maxHp`; força e defesa são somadas aos bônus do jogador. Se não houver nenhum efeito possível (por exemplo, poção apenas de cura com vida cheia), ela é guardada.
+- **Arma:** confirmar equipa ou troca a arma. Confirmar a arma já equipada a desequipa. Armas com durabilidade zero não podem ser equipadas.
+- **Item comum:** mostra quantidade, durabilidade e uma descrição curta; confirmar apenas informa que ele não tem uso em batalha.
+- **Esc ou botão direito:** volta ao menu.
+
+Os efeitos são aplicados por `BattleController.use_inventory_item()`. `InventoryView` só apresenta a lista e devolve o índice confirmado, seguindo o mesmo padrão de eventos que já usamos nos menus.
+
+`battle/setup.py` monta uma mochila de demonstração com seus criadores: três tipos de poção, espada, arco, cajado e pedra. O conteúdo fica em memória e é recriado ao abrir o jogo. A vida começa cheia, então a poção de cura será preservada até haver dano. É possível experimentar força, defesa e troca de arma imediatamente.
+
+Por enquanto, FIGHT mostra o tipo de ataque selecionado. `sword` é a base para a futura animação padrão, inclusive sem arma equipada; os minijogos e os efeitos dos bônus no combate ainda serão implementados.
+
+Os testes cobrem os construtores antigos, efeitos e consumo de poções, remoção da última unidade, mochila vazia, equipamento, arma quebrada, páginas e cliques redimensionados, além do fluxo ACT → MERCY → vitória e respostas atrasadas da IA.

@@ -2,6 +2,9 @@
 from enum import Enum, auto
 
 from battle.act_chat import ActChat
+from battle.setup import create_starting_backpack
+from Entities import Player
+from Items import Potion, Weapon
 
 
 class BattleState(Enum):
@@ -10,6 +13,9 @@ class BattleState(Enum):
     ACT_INPUT = auto()
     ACT_WAITING = auto()
     ACT_RESPONSE = auto()
+    ITEM_MENU = auto()
+    MERCY_MENU = auto()
+    VICTORY = auto()
 
 
 class BattleController:
@@ -19,8 +25,8 @@ class BattleController:
         self.enemy_name = "FROGGIT"
         self.player_name = "PLAYER"
         self.level = 1
-        self.current_hp = 20
-        self.max_hp = 20
+        self.player = Player(0, 0, 20, 20)
+        self.backpack = create_starting_backpack()
         self.action = None
         self.act_chat = act_chat if act_chat is not None else ActChat()
         self.act_text = ""
@@ -39,6 +45,10 @@ class BattleController:
                     self.state = BattleState.ACT_RESPONSE
                 else:
                     self.state = BattleState.ACT_INPUT
+            elif action == "ITEM":
+                self.state = BattleState.ITEM_MENU
+            elif action == "MERCY":
+                self.state = BattleState.MERCY_MENU
             else:
                 self.state = BattleState.ACTION_PREVIEW
 
@@ -51,17 +61,23 @@ class BattleController:
 
     def update(self):
         result = self.act_chat.poll()
-        if result is None:
+        if result is None or self.state == BattleState.VICTORY:
             return False
+        was_mercy_available = self.mercy_available
         self.act_text = result["dialogue"]
         if result["score"] is not None:
             self.act_score = result["score"]
-        self.act_convinced = result["convinced"]
+        if not result["error"]:
+            self.act_convinced = self.act_convinced or result["convinced"]
         self.act_error = result["error"]
         self.act_has_response = True
         # Sair do ACT não cancela a rede; guarda a resposta sem tirar o jogador do menu.
         if self.state == BattleState.ACT_WAITING:
             self.state = BattleState.ACT_RESPONSE
+            return True
+        if self.state == BattleState.MERCY_MENU:
+            return True
+        if self.state == BattleState.PLAYER_MENU and self.mercy_available != was_mercy_available:
             return True
         return False
 
@@ -70,13 +86,61 @@ class BattleController:
         self.state = BattleState.ACT_INPUT
 
     def return_to_menu(self):
+        if self.state == BattleState.VICTORY:
+            return
         self.action = None
         self.state = BattleState.PLAYER_MENU
 
     @property
+    def mercy_available(self):
+        return self.act_convinced and self.state != BattleState.VICTORY
+
+    def spare_enemy(self):
+        if self.state != BattleState.MERCY_MENU or not self.mercy_available:
+            return False
+        self.state = BattleState.VICTORY
+        self.action = None
+        return True
+
+    def use_inventory_item(self, index):
+        if self.state != BattleState.ITEM_MENU or not 0 <= index < len(self.backpack.listItems):
+            return "Nenhum item selecionado."
+        item = self.backpack.listItems[index]
+        if isinstance(item, Weapon):
+            if not self.backpack.equip_weapon(item):
+                return "Nao e possivel equipar uma arma quebrada."
+            return "Arma equipada." if self.backpack.equipped_weapon else "Sem arma: ataque padrao de espada."
+        if not isinstance(item, Potion):
+            return "Este item nao tem uso em batalha."
+        if item.durability_ratio <= 0 or item.quantity <= 0:
+            return "Esta pocao nao pode ser usada."
+        player = self.player
+        healing = min(max(0, player.maxHp - player.currentHp), max(0, item.pointsCure))
+        strength = max(0, item.pointsStrength)
+        defense = max(0, item.pointsDefense)
+        if healing == 0 and strength == 0 and defense == 0:
+            return "Sem efeito agora; a pocao foi guardada."
+        if not self.backpack.consume_item(item):
+            return "Esta pocao acabou."
+        player.currentHp += healing
+        player.strength_bonus += strength
+        player.defense_bonus += defense
+        return f"Usou pocao: HP +{healing} | FOR +{strength} | DEF +{defense}"
+
+    @property
     def dialogue_lines(self):
         if self.state == BattleState.PLAYER_MENU:
+            if self.mercy_available:
+                return ("* Froggit aceitou parar de lutar.", "* MERCY esta disponivel para poupar.")
             return ("* Froggit observa voce.", "* Escolha uma acao.")
+        if self.state == BattleState.VICTORY:
+            return ("* Voce venceu!", "Froggit foi poupado.", "Vitoria pacifica.")
+        if self.state == BattleState.MERCY_MENU:
+            if self.mercy_available:
+                return ("* Poupar Froggit", "Enter ou clique no painel para confirmar.")
+            return ("* Ainda nao e possivel poupar.", "Converse com Froggit no ACT primeiro.")
+        if self.state == BattleState.ITEM_MENU:
+            return ("* Mochila",)
         if self.state == BattleState.ACT_INPUT:
             return ("* Froggit espera sua mensagem.", "Digite na barra abaixo e pressione Enter.")
         if self.state == BattleState.ACT_WAITING:
@@ -84,8 +148,6 @@ class BattleController:
         if self.state == BattleState.ACT_RESPONSE:
             return (self.act_text,)
         messages = {
-            "FIGHT": "O minijogo da arma entrara aqui.",
-            "ITEM": "O inventario entrara aqui.",
-            "MERCY": "As opcoes de misericordia entrarao aqui.",
+            "FIGHT": f"Tipo de ataque: {self.backpack.attack_type.upper()}.\nO minijogo da arma entrara aqui.",
         }
         return (f"* {self.action}", messages[self.action])

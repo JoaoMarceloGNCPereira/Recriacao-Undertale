@@ -1,0 +1,128 @@
+"""Lista paginada da Backpack existente. A tela não aplica efeitos dos itens."""
+import pygame
+
+from Items import Potion, Weapon
+from ui import theme
+from ui.button import draw_heart
+
+
+class InventoryView:
+    def __init__(self, rect, fonts):
+        self.rect = pygame.Rect(rect)
+        self.fonts = fonts
+        self.rows_per_page = 3
+        self.selected_index = 0
+        self.notice = ""
+        self.row_rects = [pygame.Rect(self.rect.x, self.rect.y + 24 + row * 26,
+                                      self.rect.width, 26) for row in range(self.rows_per_page)]
+        self.previous_rect = pygame.Rect(self.rect.left, self.rect.bottom - 14, 12, 12)
+        self.next_rect = pygame.Rect(self.rect.right - 12, self.rect.bottom - 14, 12, 12)
+
+    @property
+    def page_index(self):
+        return self.selected_index // self.rows_per_page
+
+    def clamp_selection(self, backpack):
+        self.selected_index = max(0, min(self.selected_index, len(backpack.listItems) - 1))
+
+    def change_page(self, direction, backpack):
+        last_page = max(0, (len(backpack.listItems) - 1) // self.rows_per_page)
+        page = max(0, min(last_page, self.page_index + direction))
+        row = self.selected_index % self.rows_per_page
+        self.selected_index = min(page * self.rows_per_page + row, max(0, len(backpack.listItems) - 1))
+
+    def handle_event(self, event, backpack, mouse_position=None):
+        self.clamp_selection(backpack)
+        if not backpack.listItems:
+            return None
+        previous_selection = self.selected_index
+        if event.type == pygame.KEYDOWN:
+            if event.key in (pygame.K_UP, pygame.K_w):
+                self.selected_index = (self.selected_index - 1) % len(backpack.listItems)
+            elif event.key in (pygame.K_DOWN, pygame.K_s):
+                self.selected_index = (self.selected_index + 1) % len(backpack.listItems)
+            elif event.key in (pygame.K_LEFT, pygame.K_a):
+                self.change_page(-1, backpack)
+            elif event.key in (pygame.K_RIGHT, pygame.K_d):
+                self.change_page(1, backpack)
+            elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                return self.selected_index
+        elif mouse_position is not None:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if self.previous_rect.collidepoint(mouse_position):
+                    self.change_page(-1, backpack)
+                elif self.next_rect.collidepoint(mouse_position):
+                    self.change_page(1, backpack)
+                else:
+                    for row, rect in enumerate(self.row_rects):
+                        index = self.page_index * self.rows_per_page + row
+                        if index < len(backpack.listItems) and rect.collidepoint(mouse_position):
+                            self.selected_index = index
+                            return index
+            elif event.type == pygame.MOUSEMOTION:
+                for row, rect in enumerate(self.row_rects):
+                    index = self.page_index * self.rows_per_page + row
+                    if index < len(backpack.listItems) and rect.collidepoint(mouse_position):
+                        self.selected_index = index
+                        break
+        if self.selected_index != previous_selection:
+            self.notice = ""
+        return None
+
+    def _fit_text(self, text, font, width):
+        if theme.measure_text(font, text) <= width:
+            return text
+        while text and theme.measure_text(font, text + "...") > width:
+            text = text[:-1]
+        return text + "..."
+
+    def draw(self, surface, backpack):
+        self.clamp_selection(backpack)
+        previous_clip = surface.get_clip()
+        surface.set_clip(self.rect.clip(previous_clip))
+        font = self.fonts.get(18)
+        small_font = self.fonts.get(12)
+        hint_font = self.fonts.get(11)
+        theme.draw_spaced_text(surface, self.fonts.get(14), "MOCHILA", self.rect.topleft)
+        start = self.page_index * self.rows_per_page
+        for row, item in enumerate(backpack.listItems[start:start + self.rows_per_page]):
+            rect = self.row_rects[row]
+            selected = start + row == self.selected_index
+            color = theme.YELLOW if selected else theme.WHITE
+            if selected:
+                pygame.draw.rect(surface, theme.DARK, rect)
+                draw_heart(surface, (rect.x + 2, rect.centery - 5), size=10)
+            equipped = "EQ " if backpack.equipped_weapon is item else ""
+            info = f"{equipped}x{item.quantity}  DUR {round(item.durability_ratio * 100)}%"
+            info_width = theme.measure_text(small_font, info)
+            name = self._fit_text(item.name, font, rect.width - info_width - 36)
+            theme.draw_spaced_text(surface, font, name, (rect.x + 20, rect.y), color)
+            theme.draw_spaced_text(surface, small_font, info,
+                                   (rect.right - info_width, rect.y + 4), color)
+
+        hint = "Sua mochila esta vazia."
+        if backpack.listItems:
+            item = backpack.listItems[self.selected_index]
+            if isinstance(item, Potion):
+                hint = f"ENTER: USAR | HP +{item.pointsCure} FOR +{item.pointsStrength} DEF +{item.pointsDefense}"
+            elif isinstance(item, Weapon):
+                action = "DESEQUIPAR" if backpack.equipped_weapon is item else "EQUIPAR"
+                hint = f"ENTER: {action} | TIPO: {item.weapon_type.upper()}"
+            else:
+                hint = "SEM USO: " + item.description
+        theme.draw_spaced_text(surface, small_font,
+                               self._fit_text(self.notice or hint, small_font, self.rect.width),
+                               (self.rect.x, self.rect.y + 106), theme.MUTED)
+        footer_y = self.rect.bottom - hint_font.get_linesize()
+        theme.draw_spaced_text(surface, hint_font, "CIMA/BAIXO: ITEM  ESQ/DIR: PAGINA",
+                               (self.rect.x + 20, footer_y), theme.MUTED)
+        pages = max(1, (len(backpack.listItems) + self.rows_per_page - 1) // self.rows_per_page)
+        counter = hint_font.render(f"{self.page_index + 1}/{pages}", False, theme.MUTED)
+        surface.blit(counter, counter.get_rect(topright=(self.rect.right - 22, footer_y)))
+        if self.page_index > 0:
+            r = self.previous_rect
+            pygame.draw.polygon(surface, theme.YELLOW, [r.midleft, r.topright, r.bottomright])
+        if self.page_index + 1 < pages:
+            r = self.next_rect
+            pygame.draw.polygon(surface, theme.YELLOW, [r.topleft, r.midright, r.bottomleft])
+        surface.set_clip(previous_clip)

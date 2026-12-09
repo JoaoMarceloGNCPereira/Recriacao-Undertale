@@ -115,6 +115,7 @@ class ActFlowTests(unittest.TestCase):
         self.enemy.release.set()
         self.receive()
         self.assertEqual(self.app.controller.state, BattleState.PLAYER_MENU)
+        self.assertIn("MERCY", self.app.screen.dialogue.page_text)
         self.key(pygame.K_RETURN)  # ACT continua selecionado.
         self.assertEqual(self.app.controller.state, BattleState.ACT_RESPONSE)
         self.assertEqual(self.enemy.messages, ["Ola"])
@@ -160,6 +161,47 @@ class ActFlowTests(unittest.TestCase):
             self.app.window = pygame.display.set_mode(size, pygame.RESIZABLE)
             self.app.draw()
         self.assertEqual(self.app.controller.state, BattleState.ACT_INPUT)
+
+    def test_act_reply_unlocks_mercy_and_can_finish_battle(self):
+        self.type_text("Podemos parar de lutar?")
+        self.key(pygame.K_RETURN)
+        self.receive()
+        self.assertTrue(self.app.controller.mercy_available)
+        self.key(pygame.K_ESCAPE)
+        self.app.screen.menu.selected_index = 3
+        self.key(pygame.K_RETURN)
+        self.assertEqual(self.app.controller.state, BattleState.MERCY_MENU)
+        self.key(pygame.K_RETURN)
+        self.assertEqual(self.app.controller.state, BattleState.VICTORY)
+
+    def test_failure_after_acceptance_does_not_take_mercy_away(self):
+        self.type_text("Paz?")
+        self.key(pygame.K_RETURN)
+        self.receive()
+        self.finish_reading()
+        self.enemy.error = "Falha de rede"
+        self.type_text("Obrigado")
+        self.key(pygame.K_RETURN)
+        self.receive()
+        self.assertTrue(self.app.controller.act_error)
+        self.assertTrue(self.app.controller.mercy_available)
+
+    def test_late_reply_does_not_reopen_a_battle_finished_by_mercy(self):
+        self.type_text("Paz?")
+        self.key(pygame.K_RETURN)
+        self.receive()
+        self.finish_reading()
+        self.enemy.release.clear()
+        self.type_text("Mais uma mensagem")
+        self.key(pygame.K_RETURN)
+        self.key(pygame.K_ESCAPE)
+        self.app.screen.menu.selected_index = 3
+        self.key(pygame.K_RETURN)
+        self.key(pygame.K_RETURN)
+        self.assertEqual(self.app.controller.state, BattleState.VICTORY)
+        self.enemy.release.set()
+        self.receive()
+        self.assertEqual(self.app.controller.state, BattleState.VICTORY)
 
 
 if __name__ == "__main__":

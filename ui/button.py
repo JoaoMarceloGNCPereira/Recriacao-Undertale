@@ -26,8 +26,8 @@ class Button:
     def contains(self, position):
         return position is not None and self.rect.collidepoint(position)
 
-    def draw(self, surface, fonts, selected=False):
-        color = theme.YELLOW if selected else theme.ORANGE
+    def draw(self, surface, fonts, selected=False, available=False):
+        color = theme.MERCY_READY if available else (theme.YELLOW if selected else theme.ORANGE)
         self.panel.border_color = color
         self.panel.draw(surface)
         area = self.panel.content_rect
