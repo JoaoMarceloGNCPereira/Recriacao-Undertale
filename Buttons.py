@@ -1,3 +1,4 @@
+"""Protótipo legado. A interface atual usa ui/button.py e ui/menu.py."""
 from pygame.math import Vector2
 import pygame as pg
 

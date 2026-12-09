@@ -1,3 +1,4 @@
+"""Protótipo legado. A tela atual é composta em ui/battle_screen.py."""
 import pygame
 import Buttons
 from AppPaths import resource_path

@@ -7,22 +7,18 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pygame
-import Buttons
-import Main
-import Renderer
+from game import GameApp
 
 
 def main():
     pygame.init()
     try:
-        screen = pygame.display.set_mode(Main.SCREEN_SIZE)
-        renderer = Renderer.Renderer(screen, Main.COLOR, 10, 10)
-        buttons = Buttons.GameButtons()
-        buttons.createMenuButtons(Main.SCREEN_SIZE, 10, 10)
-        renderer.drawBase()
-        renderer.drawMenu(buttons)
-        renderer.drawDynamic((100, 100))
-        pygame.display.flip()
+        app = GameApp()
+        app.draw()
+        app.process_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+        app.draw()
+        app.process_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+        app.draw()
     finally:
         pygame.quit()
 
