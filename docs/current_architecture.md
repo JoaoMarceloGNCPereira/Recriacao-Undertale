@@ -1,5 +1,10 @@
 # Organização atual e limpeza final
 
+> Organização posterior dos materiais: as seis capturas escolhidas para os
+> slides ficam em `artifacts/presentation/`. A pedido do autor, capturas restantes,
+> relatórios, manifesto e snapshot temporário foram removidos depois desta revisão.
+> A conferência de 603 arquivos descrita abaixo registra o estado daquela etapa.
+
 Esta revisão não muda regras, parâmetros de dificuldade, prompts, controles,
 sprites ou layout. O objetivo é deixar as responsabilidades fáceis de localizar
 e explicar, retirando protótipos sem uso e documentando o código ativo.

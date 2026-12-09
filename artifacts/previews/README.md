@@ -1,8 +1,9 @@
 # Capturas e resultados locais
 
-As prints geradas durante o desenvolvimento ficam nesta pasta, fora da raiz.
-PNGs e resultados temporários não são versionados. Este arquivo mantém a pasta
-identificada no repositório. Capturas antigas foram movidas para cá sem exclusão.
+Esta pasta recebe novas capturas e resultados temporários, fora da raiz.
+PNGs e relatórios aqui não são versionados. Na organização para a apresentação,
+as seis capturas escolhidas foram preservadas em `artifacts/presentation/` e
+as demais foram removidas a pedido do autor.
 
 Exemplo de captura de uma conversa real (requer chave e usa a API):
 

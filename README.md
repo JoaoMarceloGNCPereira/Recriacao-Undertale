@@ -130,6 +130,8 @@ A interface descreve a intenção com `MenuCommand`; o jogo executa uma
   verificação do pacote e geração da versão Windows.
 - [Organização atual](docs/current_architecture.md): mapa do código, docstrings,
   partes retiradas e verificação da preservação dos registros de progresso.
+- [Imagens para os slides](artifacts/presentation/README.md): seis capturas
+  selecionadas, numeradas e acompanhadas de legendas.
 - [Protótipos históricos](legacy/README.md): localização do snapshot e dos arquivos
   retirados da execução atual.
 
