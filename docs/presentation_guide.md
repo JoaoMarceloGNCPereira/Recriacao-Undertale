@@ -152,7 +152,7 @@ Os estados evitam interpretar uma tecla como digitação e ação de menu ao mes
 
 O prompt fornece nome, personalidade, objetivo da conversa e HP do inimigo. A resposta deve começar com `[SCORE: X]`. O código usa expressão regular para extrair esse número, limita-o a 0–100 e remove a tag do diálogo visível.
 
-Cada inimigo tem um limite: Froggit 30, esqueleto 50 e cavaleiro 70. Ao atingir o limite, `is_convinced` fica verdadeiro. Isso libera MERCY; a escolha e a confirmação continuam sendo regras do jogo.
+Cada inimigo tem um limite: Froggit 30, esqueleto 85 e cavaleiro 70. Ao atingir o limite, `is_convinced` fica verdadeiro. Isso libera MERCY; a escolha e a confirmação continuam sendo regras do jogo. O esqueleto é um arquimago que já reinou sobre o mundo: mantém o humor de ossos e necrotérios, mas elogios e risadas não bastam para fazê-lo recuar. É preciso defender uma paz que proteja o mundo e seu legado.
 
 O score não é uma medida científica nem uma probabilidade calibrada: é uma avaliação gerada pelo modelo. A IA pode produzir respostas diferentes e não há garantia de que todo prompt será seguido. Atualmente uma resposta sem tag ainda pode ser exibida, mantendo o score anterior. Não confunda a IA do diálogo com o futuro sistema de ataques: ela não controla projéteis nem altera diretamente o HP do jogador.
 

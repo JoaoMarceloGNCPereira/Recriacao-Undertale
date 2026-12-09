@@ -376,6 +376,8 @@ O F3 também inspeciona os botões e controles das telas iniciais. Para iniciar 
 
 O teste manual aceita `--enemy frog`, `--enemy knight` ou `--enemy skeleton`:
 
+O esqueleto mantém as piadas de ossos e necrotérios, mas é um arquimago poderoso e antigo soberano do mundo. Sua meta de convencimento é 85%, acima dos 70% do cavaleiro e dos 30% do sapo. O prompt exige argumentos concretos sobre proteger o mundo e seu legado; rir ou elogiar não deve bastar. O score continua sendo uma avaliação da IA, não uma garantia determinística de comportamento.
+
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 tests\check_live_act.py --enemy knight --message "Quero proteger seu povo e resolver isto em paz."
 ```
