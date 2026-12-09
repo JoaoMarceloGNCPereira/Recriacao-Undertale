@@ -1,0 +1,87 @@
+# Defesa e ataques inimigos
+
+Esta etapa acrescenta dez padrões: três do sapo, três do cavaleiro e quatro
+do esqueleto arquimago. Todos usam a mesma arena e o mesmo coração. Não há
+dependências novas nem chamadas à IA para decidir movimento ou dano.
+
+## Controles e turnos
+
+Setas ou WASD movem o coração. No ataque do sapo saltitante, há gravidade:
+esquerda/direita movem e cima/W/espaço saltam, apenas quando está no chão.
+Nos outros nove padrões não há gravidade. Diagonais são normalizadas.
+
+Cada defesa começa com 0,8 segundo de preparação e dura 8–9 segundos.
+F3 e perda de foco pausam. Esc/botão direito não cancelam a defesa; após
+derrota, permitem sair para escolher outro inimigo e começar com a vida cheia.
+
+FIGHT passa à defesa após confirmar o resultado, exceto quando derrota o inimigo.
+ACT passa à defesa depois de terminar a leitura de uma resposta que não convenceu
+o inimigo. Erros de rede e rendição não provocam defesa. Equipar armas é livre.
+Usar poções marca um turno gasto: ao sair da mochila, começa a defesa; é possível
+usar mais de uma poção antes de sair. Isso mantém visíveis os avisos e o feedback
+do inventário. Cancelar um ataque antes de disparar continua gratuito.
+
+Após sobreviver, o jogo volta ao menu principal da batalha. A música continua.
+MERCY encerra a batalha imediatamente quando a rendição está disponível.
+
+## Padrões
+
+| Inimigo / classe | Funcionamento |
+|---|---|
+| Sapo / `JumpingFrog` | Corpo verde com olhos, gravidade, saltos de força e direção sorteadas e rebote nas paredes. O coração também sofre gravidade. |
+| Sapo / `FrogRain` | Gotas azuis nascem em posições e intervalos sorteados e aceleram para baixo. |
+| Sapo / `FrogTongue` | Sapo sorteia uma lateral, acompanha a altura do coração e trava a mira. Linha amarela avisa por 0,55 s; a língua avança rapidamente e recolhe. |
+| Cavaleiro / `SwordVolley` | Ondas de três ou quatro espadas percorrem a tela da esquerda para a direita. Faixas sorteadas deixam passagens vazias. |
+| Cavaleiro / `SwingingSwords` | Duas espadas oscilam lentamente em pivôs laterais que também se movem verticalmente. Fase inicial varia por turno. |
+| Cavaleiro / `EmbeddedSwords` | Três ou quatro espadas surgem em bordas e ângulos sorteados, avisam por 0,7 s, avançam e ficam perigosas até o fim do turno. |
+| Esqueleto / `BoneTunnel` | Pares de ossos cruzam a arena deixando aberturas. Direção sorteada; deslocamento entre aberturas limitado para manter um corredor navegável. |
+| Esqueleto / `StaffBarrage` | Cajado acompanha horizontalmente o coração e dispara três rajadas de cinco projéteis, em leque com espaço entre eles. |
+| Esqueleto / `MagicBeams` | Feixes verticais, horizontais ou cruzados. Aviso amarelo por 0,85 s; feixe azul ativo por 0,45 s. |
+| Esqueleto / `SeekingEnergy` | Três esferas azuis perseguem lentamente com mudança suave de direção e rastro translúcido. Uma quarta aparece após 4,5 s. |
+
+Ainda não há sprite isolado do sapo em `assets/`: usamos a alternativa
+geométrica autorizada. Trocar o desenho depois não exige mudar física/colisão.
+Os sprites grandes na região superior também continuam placeholders.
+
+## Código e responsabilidades
+
+- `battle/defense/heart.py`: movimento, salto, limites e coração piscando.
+- `geometry.py`: projétil circular, segmento e testes de contato.
+- `pattern.py`: base dos padrões; atualiza projéteis e reúne obstáculos.
+- `frog.py`, `knight.py`, `skeleton.py`: sequências específicas por inimigo.
+- `round.py`: escolhe padrão diferente do anterior, preparação e temporização.
+- `ui/defense_view.py`: painel, instruções e regiões fornecidas ao inspetor.
+- `BattleController`: altera HP, decide derrota e controla os turnos.
+
+Um padrão cria projéteis ou segmentos. Círculos usam distância ao coração;
+espadas, ossos, língua e feixes usam a distância ao segmento mais próximo.
+Não usamos a bounding box inteira de uma espada diagonal como área de dano.
+Avisos têm `active=False`: são desenhados, mas ignorados na colisão.
+
+`DefenseRound.update()` subdivide frames em passos de no máximo 1/120 s.
+Isso reduz o risco de projéteis rápidos atravessarem o coração entre frames.
+Somente o loop principal modifica vida; a IA continua em sua fila separada.
+
+Cada contato causa `max(1, 3 - defense_bonus)` de dano. Após o contato, o coração
+fica invulnerável por 0,9 s e pisca. HP nunca fica negativo. Ao zerar, o estado
+vira `DEFEAT`, interrompendo a fase. Uma resposta atrasada do ACT não reabre a luta.
+
+A aleatoriedade é local (`random.Random`) e pode receber uma semente nos testes.
+Os tempos, velocidades, aberturas e comprimentos são valores iniciais para ajustar
+após jogar. Os testes verificam regras e limites; o equilíbrio percebido exige
+experimentar os padrões. Não há prova automática de que toda trajetória seja evitável.
+
+## Verificação e apresentação
+
+`tests/test_enemy_defense.py` exercita todos os padrões, tempo de término,
+quantidade de objetos, escolhas sem repetição imediata, avisos sem dano,
+gravidade exclusiva, salto, colisões diagonais, invulnerabilidade e derrota.
+`tests/check_enemy_defense.py` salva as dez capturas em `artifacts/previews/`.
+
+Na apresentação, abra F3 durante a defesa para congelar a cena e mostrar o
+coração, a invulnerabilidade, a velocidade dos projéteis e os obstáculos ativos.
+Para reproduzir um padrão de forma controlada, veja o exemplo de `pattern_class`
+e `random_source` no script de capturas; não precisa alterar a escolha normal.
+
+Próximos ajustes: experimentar dificuldade, incluir sprites, revisar o custo
+das poções por turno se desejado e preparar o executável.

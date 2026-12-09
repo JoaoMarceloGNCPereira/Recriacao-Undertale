@@ -1,8 +1,8 @@
 # Ataques do jogador: guia de estudo e apresentação
 
 O jogador agora pode atacar com espada, arco, machado e cajado. O inimigo perde
-vida e pode ser derrotado. A defesa contra o inimigo continua sendo a próxima
-etapa: depois do ataque, voltamos ao menu por enquanto.
+vida e pode ser derrotado. A etapa seguinte também foi implementada:
+[defesa e ataques inimigos](enemy_defense.md). Depois do ataque vem a defesa.
 
 ## 1. O caminho da entrada até o dano
 

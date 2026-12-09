@@ -14,6 +14,8 @@ class BattleState(Enum):
     PLAYER_MENU = auto()
     PLAYER_ATTACK = auto()
     ATTACK_RESULT = auto()
+    ENEMY_ATTACK = auto()
+    DEFEAT = auto()
     ACT_INPUT = auto()
     ACT_WAITING = auto()
     ACT_RESPONSE = auto()
@@ -55,6 +57,9 @@ class BattleController:
         self.attack_result = None
         self.attack_damage = 0
         self.victory_reason = None
+        self.previous_pattern = None
+        self.item_turn_spent = False
+        self.act_turn_spent = False
 
     def select_action(self, action):
         """Abre uma ação somente a partir do menu principal da batalha."""
@@ -112,8 +117,31 @@ class BattleController:
             self.state = BattleState.VICTORY
             self.action = None
         else:
+            self.start_defense()
+
+    def start_defense(self):
+        if self.state in (BattleState.VICTORY, BattleState.DEFEAT):
+            return
+        self.action = None
+        self.item_turn_spent = False
+        self.act_turn_spent = False
+        self.state = BattleState.ENEMY_ATTACK
+
+    def receive_enemy_hit(self, damage):
+        """Defesa das poções reduz dano, mas um contato sempre tira pelo menos 1 HP."""
+        if self.state != BattleState.ENEMY_ATTACK:
+            return False
+        self.player.current_hp = max(
+            0, self.player.current_hp - max(1, damage - self.player.defense_bonus)
+        )
+        if self.player.current_hp == 0:
+            self.state = BattleState.DEFEAT
+        return self.player.current_hp > 0
+
+    def finish_defense(self):
+        if self.state == BattleState.ENEMY_ATTACK:
             self.state = BattleState.PLAYER_MENU
-            self.return_to_menu()
+            self.action = None
 
     def send_act(self, message):
         """Inicia uma única requisição, se a barra de conversa estiver ativa."""
@@ -133,7 +161,7 @@ class BattleController:
         result = self.act_conversation.get_completed_response()
         if (
             result is None
-            or self.state == BattleState.VICTORY
+            or self.state in (BattleState.VICTORY, BattleState.DEFEAT)
             or self.enemy.current_hp <= 0
         ):
             return False
@@ -144,6 +172,7 @@ class BattleController:
         if not result["error"]:
             self.act_convinced = self.act_convinced or result["convinced"]
         self.act_error = result["error"]
+        self.act_turn_spent = not self.act_error and not self.act_convinced
         self.act_has_response = True
         # Sair do ACT não cancela a rede; guarda a resposta sem tirar o jogador do menu.
         if self.state == BattleState.ACT_WAITING:
@@ -160,10 +189,21 @@ class BattleController:
 
     def finish_act_reading(self):
         self.act_has_response = False
-        self.state = BattleState.ACT_INPUT
+        if self.act_error or self.mercy_available:
+            self.state = BattleState.ACT_INPUT
+        else:
+            self.start_defense()
 
     def return_to_menu(self):
-        if self.state in (BattleState.VICTORY, BattleState.ATTACK_RESULT):
+        if self.state in (
+            BattleState.VICTORY,
+            BattleState.ATTACK_RESULT,
+            BattleState.ENEMY_ATTACK,
+            BattleState.DEFEAT,
+        ):
+            return
+        if self.item_turn_spent or self.act_turn_spent:
+            self.start_defense()
             return
         self.action = None
         self.state = BattleState.PLAYER_MENU
@@ -173,7 +213,7 @@ class BattleController:
         return (
             self.act_convinced
             and self.enemy.current_hp > 0
-            and self.state != BattleState.VICTORY
+            and self.state not in (BattleState.VICTORY, BattleState.DEFEAT)
         )
 
     def spare_enemy(self):
@@ -225,10 +265,18 @@ class BattleController:
         player.strength_bonus += strength
         player.defense_bonus += defense
         self.item_action_succeeded = True
+        self.item_turn_spent = True
         return f"Usou pocao: HP +{healing} | FOR +{strength} | DEF +{defense}"
 
     @property
     def dialogue_lines(self):
+        if self.state == BattleState.DEFEAT:
+            return (
+                "* Voce foi derrotado.",
+                "Esc ou botao direito: escolher outro inimigo.",
+            )
+        if self.state == BattleState.ENEMY_ATTACK:
+            return ("* Desvie dos ataques!",)
         if self.state == BattleState.PLAYER_MENU:
             if self.mercy_available:
                 return (

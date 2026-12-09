@@ -2,7 +2,7 @@
 
 Jogo em Python com Pygame: menu inicial, configurações, escolha de inimigo, conversa
 com IA, mochila, quatro minijogos de ataque e vitória pacífica ou por combate.
-A defesa em bullet hell é a próxima etapa.
+Inclui defesa em bullet hell com dez padrões inimigos, gravidade em um deles e derrota.
 
 ## Executar
 
@@ -52,6 +52,7 @@ como interpretador: instalar na `.venv` não instala no Python global.
 | Arco | Setas/WASD movem a mira, com oscilação; Enter/espaço dispara. |
 | Machado | Cima/baixo ou W/S ajustam a altura; Enter/espaço lança. |
 | Cajado | Esquerda/direita ou A/D movem; Enter/espaço lança três projéteis. |
+| Defesa | Setas/WASD; no sapo saltitante, cima/W/espaço pula. Esc não cancela a fase. |
 | Voltar | Esc ou botão direito. No menu de ações/vitória, retorna à seleção de inimigo. |
 | Inspetor | F3 liga/desliga. Mostra retângulos e atributos sem editar os objetos. |
 
@@ -73,6 +74,8 @@ também são convertidos para coordenadas lógicas.
 - Inspeção F3 de painéis, texto, botões e atributos dos itens.
 - FIGHT com espada, arco, machado e cajado, dano por precisão e desgaste.
 - Cajado com bônus de +10%/+20% por atingir dois/três alvos diferentes na rajada.
+- Defesa: três padrões do sapo, três do cavaleiro e quatro do esqueleto.
+- Invulnerabilidade de 0,9 s após dano, poções de defesa e tela de derrota.
 
 Froggit exige 30% de convencimento, o cavaleiro 70% e o esqueleto 85%.
 O arquimago tem um fraco por boas piadas. As avaliações vêm da IA e podem variar.
@@ -81,7 +84,8 @@ Poções aplicam cura e bônus existentes; a cura respeita o HP máximo. Armas
 permanecem na mochila ao equipar; confirmar a arma equipada a desequipa.
 Sem arma válida, o ataque usa a espada padrão. Cada tentativa concluída desgasta
 5% da durabilidade máxima da arma, mesmo se errar; cancelar antes não desgasta.
-Depois do resultado, retorna ao menu. O inimigo ainda não contra-ataca.
+Depois do resultado, começa a defesa se o inimigo ainda vive. ACT sem rendição
+também leva à defesa após a leitura; usar poções leva à defesa ao sair da mochila.
 
 ## Organização do código
 
@@ -114,6 +118,8 @@ A interface descreve a intenção com `MenuCommand`; o jogo executa uma
   prováveis, demonstração e próximas etapas.
 - [Ataques do jogador](docs/player_attacks.md): controles, fórmulas, organização
   e mudanças necessárias para compartilhar a vida com o ACT.
+- [Defesa e ataques inimigos](docs/enemy_defense.md): dez padrões, gravidade,
+  colisões, invulnerabilidade, turnos e derrota.
 - [Protótipos históricos](legacy/README.md): referências que não são importadas
   pelo jogo.
 
@@ -123,6 +129,7 @@ A interface descreve a intenção com `MenuCommand`; o jogo executa uma
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
 .\.venv\Scripts\python.exe tests\smoke_test.py
 .\.venv\Scripts\python.exe tests\check_player_attacks.py
+.\.venv\Scripts\python.exe tests\check_enemy_defense.py
 
 # Comparação visual local, opcional (referência Windows/Pygame-ce 2.5.8)
 .\.venv\Scripts\python.exe tests\check_visual_parity.py tests\fixtures\visual_baseline_windows.json

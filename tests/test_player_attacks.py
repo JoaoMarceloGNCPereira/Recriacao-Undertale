@@ -271,7 +271,7 @@ class AttackScreenTests(unittest.TestCase):
         self.assertEqual(self.app.controller.state, BattleState.ATTACK_RESULT)
         self.app.update(0.7)
         self.key(pygame.K_RETURN)
-        self.assertEqual(self.app.controller.state, BattleState.PLAYER_MENU)
+        self.assertEqual(self.app.controller.state, BattleState.ENEMY_ATTACK)
 
     def test_fired_axe_cannot_be_cancelled_and_focus_and_inspector_pause_it(self):
         attack = self.open_attack("axe")

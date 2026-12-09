@@ -162,6 +162,7 @@ class GameApp:
         if back and self.controller.state in (
             BattleState.PLAYER_MENU,
             BattleState.VICTORY,
+            BattleState.DEFEAT,
         ):
             self.show_scene(Scene.ENEMY_SELECTION)
             return

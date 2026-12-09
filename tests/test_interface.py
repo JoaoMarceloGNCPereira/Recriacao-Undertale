@@ -139,7 +139,7 @@ class InteractionTests(unittest.TestCase):
             if self.app.controller.state == BattleState.ACT_INPUT:
                 break
             self.key(pygame.K_RETURN)
-        self.assertEqual(self.app.controller.state, BattleState.ACT_INPUT)
+        self.assertEqual(self.app.controller.state, BattleState.ENEMY_ATTACK)
 
     def test_click_completes_dialogue_only_inside_panel(self):
         self.key(pygame.K_RIGHT)

@@ -1,5 +1,9 @@
 # Guia de apresentação e continuidade do projeto
 
+> Atualização mais recente: defesa com os dez padrões já implementada.
+> Consulte [defesa e ataques inimigos](enemy_defense.md) para turnos, controles,
+> gravidade, dano e derrota. A suíte passou a 113 testes.
+
 > Codigo reorganizado sem mudar a jogabilidade. Consulte [o mapa da refatoracao](code_map.md) para os novos caminhos e nomes.
 
 > Atualização: os quatro ataques do jogador já funcionam, com dano e vitória

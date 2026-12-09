@@ -11,6 +11,7 @@ from ui.text_input import TextInput
 from ui.inventory_view import InventoryView
 from audio.sound_effects import SoundEffects
 from ui.attack_view import AttackView
+from ui.defense_view import DefenseView
 
 
 class BattleScreen:
@@ -22,6 +23,7 @@ class BattleScreen:
         self.fonts = theme.FontCache()
         self.menu = ActionMenu(self.layout.button_rects)
         self.attack_view = AttackView(self.layout.attack_panel, self.fonts)
+        self.defense_view = DefenseView(self.fonts)
         self.menu_dialogue = TextBox(
             self.layout.dialogue_panel.content_rect,
             self.fonts.get_font(20),
@@ -64,6 +66,11 @@ class BattleScreen:
         ):
             self.attack_view.start(self.controller.backpack.attack_type)
         self.set_input_focus()
+        if (
+            self.controller.state == BattleState.ENEMY_ATTACK
+            and self.defense_view.round is None
+        ):
+            self.defense_view.start(self.controller)
 
     def set_input_focus(self, allowed=True):
         """Ativa TEXTINPUT somente no ACT; o inspetor pode suspender esse foco."""
@@ -75,7 +82,11 @@ class BattleScreen:
             pygame.key.set_repeat()
 
     def _return_to_menu(self):
-        if self.controller.state == BattleState.VICTORY:
+        if self.controller.state in (
+            BattleState.VICTORY,
+            BattleState.DEFEAT,
+            BattleState.ENEMY_ATTACK,
+        ):
             return
         if self.controller.state == BattleState.ATTACK_RESULT:
             self._finish_attack_reading()
@@ -100,6 +111,8 @@ class BattleScreen:
         """Evita movimento preso quando o foco muda antes de receber KEYUP."""
         if self.attack_view.attack is not None:
             self.attack_view.attack.release_controls()
+        if self.defense_view.round is not None:
+            self.defense_view.round.heart.keys.clear()
 
     def _handle_attack_input(self, event, mouse_position):
         if self.controller.state == BattleState.PLAYER_ATTACK:
@@ -142,7 +155,9 @@ class BattleScreen:
             and event.button == 3
             and mouse_position is not None
         )
-        if back_key or back_click:
+        if self.controller.state == BattleState.ENEMY_ATTACK:
+            self.defense_view.round.heart.handle_event(event)
+        elif back_key or back_click:
             self._return_to_menu()
         elif self.controller.state in (
             BattleState.PLAYER_ATTACK,
@@ -233,6 +248,20 @@ class BattleScreen:
     def update(self, dt):
         """Atualiza timers e recolhe respostas prontas sem esperar a rede."""
         self.menu.update(dt)
+        if self.controller.state == BattleState.ENEMY_ATTACK:
+            if self.defense_view.round is None:
+                self.defense_view.start(self.controller)
+
+            def on_hit(damage):
+                alive = self.controller.receive_enemy_hit(damage)
+                self.sounds.play("error")
+                return alive
+
+            self.defense_view.round.update(dt, on_hit)
+            if self.defense_view.round.finished:
+                self.controller.finish_defense()
+                self.defense_view.round = None
+                self._refresh_dialogue()
         if self.controller.state in (
             BattleState.PLAYER_ATTACK,
             BattleState.ATTACK_RESULT,
@@ -262,6 +291,7 @@ class BattleScreen:
             BattleState.ITEM_MENU,
             BattleState.PLAYER_ATTACK,
             BattleState.ATTACK_RESULT,
+            BattleState.ENEMY_ATTACK,
         ):
             frame.size = (112, 112)
             frame.center = (area.centerx, 104)
@@ -303,6 +333,9 @@ class BattleScreen:
             )
 
     def _draw_dialogue(self, surface):
+        if self.controller.state == BattleState.ENEMY_ATTACK:
+            self.defense_view.draw(surface)
+            return
         if self.controller.state in (
             BattleState.PLAYER_ATTACK,
             BattleState.ATTACK_RESULT,
@@ -335,7 +368,11 @@ class BattleScreen:
             and self.dialogue.page_complete
             and not self.dialogue.has_next_page
         ):
-            footer_hint = "ENTER: DIGITAR | ESC / DIREITO: VOLTAR"
+            footer_hint = (
+                "ENTER: DIGITAR | ESC / DIREITO: VOLTAR"
+                if self.controller.act_error or self.controller.mercy_available
+                else "ENTER / ESC: INICIAR DEFESA"
+            )
         self.dialogue.draw(
             surface,
             menu_active=self.controller.state == BattleState.PLAYER_MENU,
@@ -367,7 +404,11 @@ class BattleScreen:
 
     def draw(self, surface):
         surface.fill(theme.BLACK)
-        if self.controller.state == BattleState.VICTORY:
+        if self.controller.state == BattleState.DEFEAT:
+            heading = "DERROTA | ESC / DIREITO: ESCOLHER OUTRO INIMIGO"
+        elif self.controller.state == BattleState.ENEMY_ATTACK:
+            heading = "DEFENDA-SE! | F3: PAUSAR E INSPECIONAR"
+        elif self.controller.state == BattleState.VICTORY:
             heading = (
                 "VITORIA POR COMBATE - BATALHA ENCERRADA"
                 if self.controller.victory_reason == "defeated"

@@ -81,6 +81,10 @@ class DebugInspector:
                 },
             )
 
+        if data.state.name == "ENEMY_ATTACK":
+            for name, rect, attributes in screen.defense_view.debug_regions():
+                self.add(name, rect, attributes)
+            return
         if data.state.name in ("PLAYER_ATTACK", "ATTACK_RESULT"):
             for name, rect, attributes in screen.attack_view.debug_regions():
                 self.add(name, rect, attributes)
