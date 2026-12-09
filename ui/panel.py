@@ -1,10 +1,13 @@
 """Uma região retangular com conteúdo, espaçamento e borda opcionais."""
+
 import pygame
 
 from ui import theme
 
 
 class Panel:
+    """Container geométrico. Não decide navegação nem regras dos filhos."""
+
     def __init__(self, rect, padding=0, border_width=0, border_color=theme.WHITE):
         self.rect = pygame.Rect(rect)
         self.padding = padding
@@ -23,12 +26,15 @@ class Panel:
             raise ValueError("A linha precisa de espaço para todas as células.")
         available = area.width - gap * (count - 1)
         # Divisão inteira mantém as bordas no grid de pixels, sem acumular erro.
-        return [pygame.Rect(
-            area.x + i * available // count + i * gap,
-            area.y,
-            (i + 1) * available // count - i * available // count,
-            area.height,
-        ) for i in range(count)]
+        return [
+            pygame.Rect(
+                area.x + i * available // count + i * gap,
+                area.y,
+                (i + 1) * available // count - i * available // count,
+                area.height,
+            )
+            for i in range(count)
+        ]
 
     def draw(self, surface):
         pygame.draw.rect(surface, theme.BLACK, self.rect)

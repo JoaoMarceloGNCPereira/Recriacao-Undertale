@@ -1,8 +1,14 @@
 """Conversa interativa ou uma única mensagem de teste real ao Gemini."""
+
 import argparse
 import os
+import sys
+from pathlib import Path
 
-from Entities import Knight
+# O script pode ser chamado de outra pasta, sem depender do diretório atual.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from models.entities import Knight
 
 
 def main():
@@ -12,9 +18,13 @@ def main():
     try:
         enemy = Knight()
         print(f"Batalha iniciada contra: {enemy.name}!")
-        print(f"Meta de convencimento: {enemy.ai_chat.threshold}%\n")
-        while not enemy.ai_chat.is_convinced:
-            message = args.message if args.message is not None else input("Voce (ACT), /sair para encerrar: ")
+        print(f"Meta de convencimento: {enemy.chat_client.threshold}%\n")
+        while not enemy.chat_client.is_convinced:
+            message = (
+                args.message
+                if args.message is not None
+                else input("Voce (ACT), /sair para encerrar: ")
+            )
             if message.strip().lower() == "/sair":
                 break
             if not message.strip():

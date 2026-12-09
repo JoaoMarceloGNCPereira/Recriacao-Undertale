@@ -1,10 +1,17 @@
 """Ponto de entrada: opções de execução e abertura da janela."""
+
 import argparse
 
 import pygame
 
 from game import GameApp
 from ui.layout import DEFAULT_WINDOW_SIZE
+from config import (
+    AUDIO_SAMPLE_RATE,
+    AUDIO_SAMPLE_FORMAT,
+    AUDIO_CHANNELS,
+    AUDIO_BUFFER_SIZE,
+)
 
 
 def main():
@@ -17,14 +24,20 @@ def main():
     if width < 320 or height < 240:
         parser.error("Use uma janela de pelo menos 320 x 240 pixels.")
 
-    pygame.mixer.pre_init(frequency=44100, size=-16, channels=2, buffer=512)
+    pygame.mixer.pre_init(
+        frequency=AUDIO_SAMPLE_RATE,
+        size=AUDIO_SAMPLE_FORMAT,
+        channels=AUDIO_CHANNELS,
+        buffer=AUDIO_BUFFER_SIZE,
+    )
     pygame.init()
     try:
         # O tamanho padrão se adapta ao monitor. Argumentos explícitos prevalecem.
         if args.width is None and args.height is None:
             desktop = pygame.display.get_desktop_sizes()[0]
-            scale = min(1, max(1, desktop[0] - 80) / width,
-                        max(1, desktop[1] - 80) / height)
+            scale = min(
+                1, max(1, desktop[0] - 80) / width, max(1, desktop[1] - 80) / height
+            )
             width, height = max(1, int(width * scale)), max(1, int(height * scale))
         GameApp((width, height)).run()
     finally:

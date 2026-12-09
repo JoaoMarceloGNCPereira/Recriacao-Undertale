@@ -1,10 +1,13 @@
 """Entrada de uma linha: texto por eventos, Backspace e Enter, como um terminal."""
+
 import pygame
 
 from ui import theme
 
 
 class TextInput:
+    """Uma linha com edição no final. Só recebe eventos quando o ACT tem foco."""
+
     def __init__(self, rect, font, max_length=300):
         self.rect = pygame.Rect(rect)
         self.font = font
@@ -17,9 +20,12 @@ class TextInput:
         self.cursor_time = 0
 
     def handle_event(self, event):
+        """Retorna uma mensagem não vazia ao confirmar; demais eventos retornam None."""
         if event.type == pygame.TEXTINPUT:
-            incoming = "".join(character for character in event.text if character.isprintable())
-            self.text = (self.text + incoming)[:self.max_length]
+            incoming = "".join(
+                character for character in event.text if character.isprintable()
+            )
+            self.text = (self.text + incoming)[: self.max_length]
             self.cursor_time = 0
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_BACKSPACE:
@@ -43,14 +49,28 @@ class TextInput:
         x = self.rect.x + 28
         display_text = self.text
         # Mostra o final da mensagem quando ela é maior que a barra.
-        while display_text and theme.measure_text(self.font, display_text) > self.rect.right - x - 12:
+        while (
+            display_text
+            and theme.measure_text(self.font, display_text) > self.rect.right - x - 12
+        ):
             display_text = display_text[1:]
         if not self.text and enabled:
-            theme.draw_spaced_text(surface, self.font, "Escreva aqui...", (x, y), theme.MUTED)
+            theme.draw_spaced_text(
+                surface, self.font, "Escreva aqui...", (x, y), theme.MUTED
+            )
         else:
-            theme.draw_spaced_text(surface, self.font, display_text, (x, y),
-                                   theme.WHITE if enabled else theme.MUTED)
+            theme.draw_spaced_text(
+                surface,
+                self.font,
+                display_text,
+                (x, y),
+                theme.WHITE if enabled else theme.MUTED,
+            )
         if enabled and self.cursor_time < 0.5:
             cursor_x = x + theme.measure_text(self.font, display_text) + 2
-            pygame.draw.rect(surface, theme.WHITE, (cursor_x, self.rect.y + 7, 2, self.rect.height - 14))
+            pygame.draw.rect(
+                surface,
+                theme.WHITE,
+                (cursor_x, self.rect.y + 7, 2, self.rect.height - 14),
+            )
         surface.set_clip(previous_clip)

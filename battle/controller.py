@@ -1,10 +1,11 @@
 """Estado do menu e da conversa ACT, separado do desenho."""
+
 from enum import Enum, auto
 
-from battle.act_chat import ActChat
+from battle.act_conversation import ActConversation
 from battle.setup import create_starting_backpack
-from Entities import Player
-from Items import Potion, Weapon
+from models.entities import Player
+from models.items import Potion, Weapon
 from battle.enemies import ENEMIES
 
 
@@ -20,8 +21,14 @@ class BattleState(Enum):
 
 
 class BattleController:
+    """Regras de um encontro: dados, conversa, mochila e vitória pacífica.
+
+    Não recebe eventos do Pygame nem desenha. A tela chama seus métodos para
+    executar uma intenção e depois consulta state e dialogue_lines.
+    """
+
     # Dados de demonstração até a integração das entidades nas próximas etapas.
-    def __init__(self, act_chat=None, enemy_key="frog"):
+    def __init__(self, act_conversation=None, enemy_key="frog"):
         self.state = BattleState.PLAYER_MENU
         profile = ENEMIES[enemy_key]
         self.enemy_name = profile["factory"].NAME
@@ -31,7 +38,11 @@ class BattleController:
         self.player = Player(0, 0, 20, 20)
         self.backpack = create_starting_backpack()
         self.action = None
-        self.act_chat = act_chat if act_chat is not None else ActChat(enemy_factory=profile["factory"])
+        self.act_conversation = (
+            act_conversation
+            if act_conversation is not None
+            else ActConversation(enemy_factory=profile["factory"])
+        )
         self.act_text = ""
         self.act_score = 0
         self.act_convinced = False
@@ -40,10 +51,11 @@ class BattleController:
         self.item_action_succeeded = False
 
     def select_action(self, action):
+        """Abre uma ação somente a partir do menu principal da batalha."""
         if self.state == BattleState.PLAYER_MENU:
             self.action = action
             if action == "ACT":
-                if self.act_chat.busy:
+                if self.act_conversation.busy:
                     self.state = BattleState.ACT_WAITING
                 elif self.act_has_response:
                     self.state = BattleState.ACT_RESPONSE
@@ -57,14 +69,19 @@ class BattleController:
                 self.state = BattleState.ACTION_PREVIEW
 
     def send_act(self, message):
-        if self.state != BattleState.ACT_INPUT or not self.act_chat.send(message):
+        """Inicia uma única requisição, se a barra de conversa estiver ativa."""
+        if (
+            self.state != BattleState.ACT_INPUT
+            or not self.act_conversation.send_message(message)
+        ):
             return False
         self.act_has_response = False
         self.state = BattleState.ACT_WAITING
         return True
 
     def update(self):
-        result = self.act_chat.poll()
+        """Recolhe uma resposta pronta. True pede à tela que atualize o diálogo."""
+        result = self.act_conversation.get_completed_response()
         if result is None or self.state == BattleState.VICTORY:
             return False
         was_mercy_available = self.mercy_available
@@ -81,7 +98,10 @@ class BattleController:
             return True
         if self.state == BattleState.MERCY_MENU:
             return True
-        if self.state == BattleState.PLAYER_MENU and self.mercy_available != was_mercy_available:
+        if (
+            self.state == BattleState.PLAYER_MENU
+            and self.mercy_available != was_mercy_available
+        ):
             return True
         return False
 
@@ -100,6 +120,7 @@ class BattleController:
         return self.act_convinced and self.state != BattleState.VICTORY
 
     def spare_enemy(self):
+        """A aceitação da IA libera a opção, mas só esta confirmação vence a luta."""
         if self.state != BattleState.MERCY_MENU or not self.mercy_available:
             return False
         self.state = BattleState.VICTORY
@@ -107,28 +128,42 @@ class BattleController:
         return True
 
     def use_inventory_item(self, index):
+        """Aplica a ação e devolve sua mensagem; o resultado também orienta som/flash."""
         self.item_action_succeeded = False
-        if self.state != BattleState.ITEM_MENU or not 0 <= index < len(self.backpack.listItems):
+        if self.state != BattleState.ITEM_MENU or not 0 <= index < len(
+            self.backpack.items
+        ):
             return "Nenhum item selecionado."
-        item = self.backpack.listItems[index]
+        item = self.backpack.items[index]
         if isinstance(item, Weapon):
-            if not self.backpack.equip_weapon(item):
-                return "Nao e possivel equipar uma arma quebrada."
-            self.item_action_succeeded = True
-            return "Arma equipada." if self.backpack.equipped_weapon else "Sem arma: ataque padrao de espada."
+            return self._toggle_equipped_weapon(item)
         if not isinstance(item, Potion):
             return "Este item nao tem uso em batalha."
+        return self._use_potion(item)
+
+    def _toggle_equipped_weapon(self, weapon):
+        if not self.backpack.equip_weapon(weapon):
+            return "Nao e possivel equipar uma arma quebrada."
+        self.item_action_succeeded = True
+        if self.backpack.equipped_weapon:
+            return "Arma equipada."
+        return "Sem arma: ataque padrao de espada."
+
+    def _use_potion(self, item):
+        """Não consome cura sem efeito; limita HP e soma os bônus da poção."""
         if item.durability_ratio <= 0 or item.quantity <= 0:
             return "Esta pocao nao pode ser usada."
         player = self.player
-        healing = min(max(0, player.maxHp - player.currentHp), max(0, item.pointsCure))
-        strength = max(0, item.pointsStrength)
-        defense = max(0, item.pointsDefense)
+        healing = min(
+            max(0, player.max_hp - player.current_hp), max(0, item.healing_points)
+        )
+        strength = max(0, item.strength_points)
+        defense = max(0, item.defense_points)
         if healing == 0 and strength == 0 and defense == 0:
             return "Sem efeito agora; a pocao foi guardada."
         if not self.backpack.consume_item(item):
             return "Esta pocao acabou."
-        player.currentHp += healing
+        player.current_hp += healing
         player.strength_bonus += strength
         player.defense_bonus += defense
         self.item_action_succeeded = True
@@ -138,20 +173,39 @@ class BattleController:
     def dialogue_lines(self):
         if self.state == BattleState.PLAYER_MENU:
             if self.mercy_available:
-                return (f"* {self.enemy_name} aceitou parar de lutar.", "* MERCY esta disponivel para poupar.")
+                return (
+                    f"* {self.enemy_name} aceitou parar de lutar.",
+                    "* MERCY esta disponivel para poupar.",
+                )
             return (f"* {self.enemy_name} observa voce.", "* Escolha uma acao.")
         if self.state == BattleState.VICTORY:
-            return ("* Voce venceu!", f"{self.enemy_name} foi poupado.", "Vitoria pacifica.")
+            return (
+                "* Voce venceu!",
+                f"{self.enemy_name} foi poupado.",
+                "Vitoria pacifica.",
+            )
         if self.state == BattleState.MERCY_MENU:
             if self.mercy_available:
-                return (f"* Poupar {self.enemy_name}", "Enter ou clique no painel para confirmar.")
-            return ("* Ainda nao e possivel poupar.", f"Converse com {self.enemy_name} no ACT primeiro.")
+                return (
+                    f"* Poupar {self.enemy_name}",
+                    "Enter ou clique no painel para confirmar.",
+                )
+            return (
+                "* Ainda nao e possivel poupar.",
+                f"Converse com {self.enemy_name} no ACT primeiro.",
+            )
         if self.state == BattleState.ITEM_MENU:
             return ("* Mochila",)
         if self.state == BattleState.ACT_INPUT:
-            return (f"* {self.enemy_name} espera sua mensagem.", "Digite na barra abaixo e pressione Enter.")
+            return (
+                f"* {self.enemy_name} espera sua mensagem.",
+                "Digite na barra abaixo e pressione Enter.",
+            )
         if self.state == BattleState.ACT_WAITING:
-            return (f"* Aguardando {self.enemy_name}...", "Voce pode voltar ao menu enquanto espera.")
+            return (
+                f"* Aguardando {self.enemy_name}...",
+                "Voce pode voltar ao menu enquanto espera.",
+            )
         if self.state == BattleState.ACT_RESPONSE:
             return (self.act_text,)
         messages = {

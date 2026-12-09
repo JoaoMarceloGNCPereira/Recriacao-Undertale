@@ -1,4 +1,5 @@
 """Verifica se os módulos principais inicializam e conseguem desenhar um frame."""
+
 import os
 import sys
 from pathlib import Path

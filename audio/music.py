@@ -1,10 +1,13 @@
 """Música de fundo em streaming, independente dos efeitos curtos dos botões."""
+
 import pygame
 
-from AppPaths import resource_path
+from app_paths import resource_path
 
 
 class MusicPlayer:
+    """Um stream em loop; pedir o mesmo tema não reinicia sua reprodução."""
+
     VOLUME = 0.25
     TRACK_NUMBERS = {"menu": "01", "frog": "06", "knight": "59", "skeleton": "46"}
 

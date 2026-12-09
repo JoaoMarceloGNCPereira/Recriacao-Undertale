@@ -1,19 +1,30 @@
 """Seleção por eventos: mouse e teclado compartilham o mesmo índice."""
+
 import pygame
 
 from ui.button import Button
 
 
 class ActionMenu:
+    """Guarda a seleção visual das quatro ações, sem conhecer suas regras."""
+
     def __init__(self, rects):
-        self.buttons = [Button(label, rect) for label, rect in zip(
-            ("FIGHT", "ACT", "ITEM", "MERCY"), rects
-        )]
+        self.buttons = [
+            Button(label, rect)
+            for label, rect in zip(("FIGHT", "ACT", "ITEM", "MERCY"), rects)
+        ]
         self.selected_index = 0
 
     @property
     def selected_action(self):
         return self.buttons[self.selected_index].label
+
+    def button_for_action(self, action):
+        """Busca pela ação, sem depender de MERCY ocupar a quarta posição."""
+        for button in self.buttons:
+            if button.label == action:
+                return button
+        raise ValueError(f"Acao de menu desconhecida: {action}")
 
     def handle_event(self, event, mouse_position=None):
         if event.type == pygame.KEYDOWN:
@@ -38,5 +49,9 @@ class ActionMenu:
 
     def draw(self, surface, fonts, mercy_available=False):
         for index, button in enumerate(self.buttons):
-            button.draw(surface, fonts, selected=index == self.selected_index,
-                        available=mercy_available and button.label == "MERCY")
+            button.draw(
+                surface,
+                fonts,
+                selected=index == self.selected_index,
+                available=mercy_available and button.label == "MERCY",
+            )

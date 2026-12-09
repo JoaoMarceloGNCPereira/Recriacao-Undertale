@@ -1,4 +1,5 @@
 """Música local e efeitos: teste com áudio virtual, sem rede e sem API."""
+
 import os
 import sys
 import tempfile
@@ -13,8 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pygame
 
 from game import GameApp
-from music_player import MusicPlayer
-from sound_effects import SoundEffects
+from audio.music import MusicPlayer
+from audio.sound_effects import SoundEffects
 
 
 class MusicTests(unittest.TestCase):
@@ -31,13 +32,18 @@ class MusicTests(unittest.TestCase):
 
     def test_all_four_provided_mp3_files_can_be_loaded_and_played(self):
         music = MusicPlayer()
-        self.assertEqual(music.TRACK_NUMBERS, {"menu": "01", "frog": "06", "knight": "59", "skeleton": "46"})
+        self.assertEqual(
+            music.TRACK_NUMBERS,
+            {"menu": "01", "frog": "06", "knight": "59", "skeleton": "46"},
+        )
         self.assertEqual(set(music.tracks), set(music.TRACK_NUMBERS))
         for theme, number in music.TRACK_NUMBERS.items():
             self.assertIn(f" - {number} ", music.tracks[theme].name)
             self.assertTrue(music.play(theme), music.last_error)
             self.assertTrue(pygame.mixer.music.get_busy())
-            self.assertAlmostEqual(pygame.mixer.music.get_volume(), music.VOLUME, places=2)
+            self.assertAlmostEqual(
+                pygame.mixer.music.get_volume(), music.VOLUME, places=2
+            )
 
     def test_same_theme_does_not_restart_stream(self):
         music = MusicPlayer()
@@ -50,7 +56,7 @@ class MusicTests(unittest.TestCase):
     def test_opening_act_and_returning_keeps_enemy_theme(self):
         app = GameApp(start_scene="battle")
         self.assertEqual(app.music.current_theme, "frog")
-        app.screen.menu.selected_index = 1
+        app.battle_screen.menu.selected_index = 1
         app.process_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
         self.assertEqual(app.music.current_theme, "frog")
         app.process_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
@@ -80,7 +86,9 @@ class MusicTests(unittest.TestCase):
             path = Path(folder) / "test - 01 Broken.mp3"
             path.write_bytes(b"not audio")
             music = MusicPlayer(Path(folder))
-            with patch("pygame.mixer.music.load", wraps=pygame.mixer.music.load) as load:
+            with patch(
+                "pygame.mixer.music.load", wraps=pygame.mixer.music.load
+            ) as load:
                 self.assertFalse(music.play("menu"))
                 self.assertFalse(music.play("menu"))
                 load.assert_called_once()
@@ -91,10 +99,17 @@ class MusicTests(unittest.TestCase):
         self.assertEqual(music.current_theme, "menu")
 
     def test_missing_click_files_use_generated_fallback(self):
-        with tempfile.TemporaryDirectory() as folder, patch("sound_effects.resource_path", return_value=Path(folder)):
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("audio.sound_effects.resource_path", return_value=Path(folder)),
+        ):
             effects = SoundEffects()
-            self.assertAlmostEqual(effects.sounds["confirm"].get_length(), 0.06, places=3)
-            self.assertAlmostEqual(effects.sounds["success"].get_length(), 0.10, places=3)
+            self.assertAlmostEqual(
+                effects.sounds["confirm"].get_length(), 0.06, places=3
+            )
+            self.assertAlmostEqual(
+                effects.sounds["success"].get_length(), 0.10, places=3
+            )
 
 
 if __name__ == "__main__":

@@ -1,33 +1,49 @@
 """Uma chamada por vez em background. Somente o loop principal altera a tela."""
+
 import os
 from queue import Empty, Queue
 from threading import Thread
 
-from Entities import Frog
+from models.entities import Frog
 
 
-class ActChat:
+class ActConversation:
+    """Uma requisição por vez. A fila entrega dados, nunca callbacks de interface.
+
+    Cada batalha possui uma instância própria. Assim uma resposta atrasada não
+    pode alterar outro encontro criado depois. busy só é liberado ao recolher
+    o resultado no loop principal.
+    """
+
     def __init__(self, enemy_factory=Frog):
         self.enemy_factory = enemy_factory
         self.enemy = None
         self.busy = False
         self._results = Queue()
 
-    def send(self, message):
+    def send_message(self, message):
+        """Retorna False para mensagem vazia ou requisição ainda em andamento."""
         if self.busy or not message.strip():
             return False
         self.busy = True
-        self._worker = Thread(target=self._request, args=(message,), daemon=True)
+        self._worker = Thread(
+            target=self._request_enemy_response, args=(message,), daemon=True
+        )
         self._worker.start()
         return True
 
-    def _request(self, message):
+    def _request_enemy_response(self, message):
         try:
             # Criar a IA só no primeiro envio permite abrir o jogo sem chave/rede.
             if self.enemy is None:
                 self.enemy = self.enemy_factory()
             dialogue, score, convinced = self.enemy.try_to_convince(message)
-            result = {"dialogue": dialogue, "score": score, "convinced": convinced, "error": False}
+            result = {
+                "dialogue": dialogue,
+                "score": score,
+                "convinced": convinced,
+                "error": False,
+            }
         except Exception as error:
             detail = str(error)
             key = os.getenv("GEMINI_API_KEY")
@@ -35,12 +51,18 @@ class ActChat:
                 detail = detail.replace(key, "[CHAVE OCULTA]")
             result = {
                 "dialogue": "Nao foi possivel obter a resposta. Verifique a conexao e "
-                            "GEMINI_API_KEY no .env.\n" + type(error).__name__ + ": " + detail[:300],
-                "score": None, "convinced": False, "error": True,
+                "GEMINI_API_KEY no .env.\n"
+                + type(error).__name__
+                + ": "
+                + detail[:300],
+                "score": None,
+                "convinced": False,
+                "error": True,
             }
         self._results.put(result)
 
-    def poll(self):
+    def get_completed_response(self):
+        """Retorna o resultado pronto ou None imediatamente, sem bloquear."""
         try:
             result = self._results.get_nowait()
         except Empty:

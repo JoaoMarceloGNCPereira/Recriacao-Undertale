@@ -1,0 +1,3 @@
+# Opcional: ferramentas de desenvolvimento, não necessárias para jogar.
+-r requirements.txt
+black==26.12.0

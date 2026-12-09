@@ -1,5 +1,7 @@
 # Guia de apresentação e continuidade do projeto
 
+> Codigo reorganizado sem mudar a jogabilidade. Consulte [o mapa da refatoracao](code_map.md) para os novos caminhos e nomes.
+
 Este documento descreve o código no fechamento de 9 de dezembro de 2026. Serve para estudar, preparar a demonstração e orientar as próximas etapas. Os nomes do código continuam em inglês; as explicações estão em português.
 
 ## 1. Como apresentar a proposta
@@ -38,17 +40,17 @@ Não apresente o protótipo como um jogo completo: ataque, defesa, sprites finai
 
 O projeto tinha problemas de ambiente e chamadas incompatíveis entre classes. Foram corrigidos os argumentos do fluxo ACT, a criação dos inimigos com HP, o retorno da IA quando já convencida e o uso do HP informado ao jogador. Também foi corrigido o caminho da fonte e removida uma dependência externa usada apenas para nomes de cores.
 
-Exemplos de itens em `Items.py` eram executados durante a importação e imprimiam informações sem o jogador pedir. Esse código de demonstração foi retirado do caminho de importação. A mochila também deixou de usar uma lista mutável como argumento padrão, que poderia fazer instâncias compartilharem itens sem intenção.
+Exemplos de itens em `models/items.py` eram executados durante a importação e imprimiam informações sem o jogador pedir. Esse código de demonstração foi retirado do caminho de importação. A mochila também deixou de usar uma lista mutável como argumento padrão, que poderia fazer instâncias compartilharem itens sem intenção.
 
 ### 3.2. Execução mais fácil em outra máquina
 
 `requirements.txt` declara `pygame-ce`, `google-genai` e `python-dotenv`. Usamos pygame-ce com `import pygame`; localmente, a aplicação foi executada com Python 3.14.1. O projeto está configurado para Python 3.12, 3.13 e 3.14.
 
-`run.bat` chama `run.ps1`, que cria `.venv` quando necessário, verifica a versão do Python, instala os requisitos e inicia o jogo. `test_act.bat` usa o mesmo ambiente para a conversa de terminal. Isso evita executar sem querer no Python global, que pode estar sem bibliotecas instaladas.
+`run.bat` chama `scripts/run.ps1`, que cria `.venv` quando necessário, verifica a versão do Python, instala os requisitos e inicia o jogo. `test_act.bat` usa o mesmo ambiente para a conversa de terminal. Isso evita executar sem querer no Python global, que pode estar sem bibliotecas instaladas.
 
 `.env.example` mostra os nomes das configurações sem incluir uma chave real. O `.env` fica fora do Git. A chave é lida como `GEMINI_API_KEY`; `GEMINI_MODEL` permite trocar o modelo sem editar o código. O padrão atual é `gemini-3.5-flash-lite`: o modelo usado anteriormente foi recusado pela API durante um teste.
 
-`AppPaths.py` localiza a configuração na pasta do projeto durante o desenvolvimento e, futuramente, ao lado do executável. Fontes e imagens internas são procuradas relativamente ao módulo, conforme o funcionamento do PyInstaller. Preparar caminhos não substitui testar o executável final.
+`app_paths.py` localiza a configuração na pasta do projeto durante o desenvolvimento e, futuramente, ao lado do executável. Fontes e imagens internas são procuradas relativamente ao módulo, conforme o funcionamento do PyInstaller. Preparar caminhos não substitui testar o executável final.
 
 ### 3.3. Interface modular
 
@@ -62,13 +64,13 @@ Cada botão usa o mesmo retângulo para desenho e clique. O menu guarda um índi
 
 O espaçamento entre palavras recebeu três pixels lógicos extras. `measure_text()` e `draw_spaced_text()` usam a mesma regra, para a medida da linha corresponder ao desenho.
 
-`TextInput` implementa a barra do ACT com uma string, Backspace e Enter. `ActChat` faz a requisição em uma thread e entrega o resultado por uma fila. O cliente/inimigo é criado no primeiro envio e reutilizado, preservando o histórico da conversa durante a execução.
+`TextInput` implementa a barra do ACT com uma string, Backspace e Enter. `ActConversation` faz a requisição em uma thread e entrega o resultado por uma fila. O cliente/inimigo é criado no primeiro envio e reutilizado, preservando o histórico da conversa durante a execução.
 
 ### 3.5. MERCY e mochila
 
 O resultado do ACT já libera MERCY. O jogador precisa selecionar e confirmar que quer poupar; só então o estado muda para vitória. Uma aceitação já conquistada não desaparece por um erro de rede posterior.
 
-As classes originais `Item`, `Potion`, `Weapon`, `Backpack` e `ItemsCreator` foram reaproveitadas. Seus métodos de criação continuam sendo usados em `battle/setup.py`, que monta uma mochila de demonstração. A vida exibida passou a vir do objeto `Player`, evitando outra cópia de HP no controlador.
+As classes originais `Item`, `Potion`, `Weapon`, `Backpack` e `ItemFactory` foram reaproveitadas. Seus métodos de criação continuam sendo usados em `battle/setup.py`, que monta uma mochila de demonstração. A vida exibida passou a vir do objeto `Player`, evitando outra cópia de HP no controlador.
 
 ## 4. Como explicar a organização do código
 
@@ -76,9 +78,9 @@ As classes originais `Item`, `Potion`, `Weapon`, `Backpack` e `ItemsCreator` for
 |---|---|
 | `Main.py` | Argumentos de tamanho, inicialização e encerramento do Pygame. |
 | `game.py` | Loop de eventos, atualização e desenho. |
-| `debug_inspector.py` | Lista das regiões visíveis, destaque das caixas e tooltip de atributos. |
-| `sound_effects.py` | Carrega efeitos 8-bit e mantém bipes de reserva. |
-| `music_player.py` | Toca a faixa de fundo e evita reiniciá-la a cada frame. |
+| `debug/inspector.py` | Lista das regiões visíveis, destaque das caixas e tooltip de atributos. |
+| `audio/sound_effects.py` | Carrega efeitos 8-bit e mantém bipes de reserva. |
+| `audio/music.py` | Toca a faixa de fundo e evita reiniciá-la a cada frame. |
 | `ui/layout.py` | Posições e tamanhos lógicos. |
 | `ui/viewport.py` | Escala da janela e conversão do mouse. |
 | `ui/panel.py`, `button.py`, `menu.py` | Regiões, aparência e seleção dos botões. |
@@ -87,13 +89,13 @@ As classes originais `Item`, `Potion`, `Weapon`, `Backpack` e `ItemsCreator` for
 | `ui/inventory_view.py` | Lista da mochila, páginas e seleção. |
 | `ui/battle_screen.py` | Composição visual e encaminhamento dos eventos. |
 | `battle/controller.py` | Estados e regras atuais da batalha. |
-| `battle/act_chat.py` | Requisição em background e fila de respostas. |
+| `battle/act_conversation.py` | Requisição em background e fila de respostas. |
 | `battle/setup.py` | Conteúdo inicial da mochila. |
-| `Entities.py`, `Items.py` | Entidades e itens existentes, com os acréscimos necessários. |
-| `AI_Chat.py` | Configuração do Gemini, conversa e processamento do score. |
+| `models/entities.py`, `models/items.py` | Entidades e itens existentes, com os acréscimos necessários. |
+| `ai/enemy_chat.py` | Configuração do Gemini, conversa e processamento do score. |
 | `tests/` | Verificações automáticas e teste manual com API real. |
 
-`Buttons.py`, `Renderer.py` e `BattleSystem.py` são protótipos antigos. Não são os responsáveis pelo fluxo gráfico atual. Comece a explicação por `Main.py` e `game.py`, seguindo os imports reais, para não apresentar a implementação antiga por engano.
+`legacy/Buttons.py`, `legacy/Renderer.py` e `legacy/BattleSystem.py` são protótipos antigos. Não são os responsáveis pelo fluxo gráfico atual. Comece a explicação por `Main.py` e `game.py`, seguindo os imports reais, para não apresentar a implementação antiga por engano.
 
 Modularizar significa separar responsabilidades. Um exemplo: a mochila armazena objetos; `InventoryView` desenha esses objetos e devolve o índice confirmado; o controlador decide o efeito de usar aquele objeto. Não precisamos transformar cada operação pequena em uma nova classe.
 
@@ -162,7 +164,7 @@ O score não é uma medida científica nem uma probabilidade calibrada: é uma a
 
 Foram acrescentados `quantity`, `durability_ratio`, `weapon_type` e a referência `equipped_weapon`. Equipar aponta para o objeto já existente, mantendo-o na lista. Confirmar a mesma arma a desequipa. Remover uma arma equipada limpa essa referência.
 
-Usar uma poção consome uma unidade e aplica seus campos existentes: cura, força e defesa. A cura não ultrapassa `maxHp`; se a poção não tiver efeito naquele momento, não é consumida. Quando a quantidade chega a zero, a entrada é removida. Armas com durabilidade zero não são equipáveis.
+Usar uma poção consome uma unidade e aplica seus campos existentes: cura, força e defesa. A cura não ultrapassa `max_hp`; se a poção não tiver efeito naquele momento, não é consumida. Quando a quantidade chega a zero, a entrada é removida. Armas com durabilidade zero não são equipáveis.
 
 Sem arma válida, `attack_type` retorna `sword`. Isso prepara a futura animação padrão; ainda não existe um golpe sendo executado. Bônus de força e defesa são armazenados no `Player`, mas o combate ainda precisará usá-los.
 
@@ -204,7 +206,7 @@ Antes da apresentação, confira instalação, conexão e chave. Tenha capturas 
 
 **O que ainda é provisório?** Arte, FIGHT, defesa, recompensas e persistência. A seleção de inimigo já funciona. A mochila inicial é de demonstração e reinicia a cada encontro novo.
 
-**Como foram feitos os testes?** A suíte atual tem 77 testes automatizados e um smoke test gráfico. Usa tela virtual e respostas controladas para testar sem rede; o áudio é verificado com um dispositivo virtual. Também fizemos chamadas reais ao Gemini com os três inimigos. Esses resultados são exemplos de testes, não respostas garantidas em outras execuções.
+**Como foram feitos os testes?** A suíte atual tem 79 testes automatizados e um smoke test gráfico. Usa tela virtual e respostas controladas para testar sem rede; o áudio é verificado com um dispositivo virtual. Também fizemos chamadas reais ao Gemini com os três inimigos. Esses resultados são exemplos de testes, não respostas garantidas em outras execuções.
 
 **O modo dev altera os dados?** Não existe edição de atributos. Ele lê retângulos e valores e desenha uma camada por cima. Durante a inspeção, os cliques e teclas de ação ficam bloqueados. O loop continua atualizando animações e eventuais respostas de IA, por isso valores ainda podem mudar pelo funcionamento normal do jogo.
 
@@ -258,7 +260,7 @@ Somente depois da batalha completa e estável, criar um ambiente pequeno para mo
 
 ## 9. Como estudar e retomar o projeto
 
-Leia nesta ordem: `Main.py` → `game.py` → `battle/controller.py` → `ui/battle_screen.py`. Depois siga uma funcionalidade inteira: por exemplo, digitar em `TextInput`, enviar em `ActChat` e apresentar em `TextBox`. Para itens, acompanhe `ItemsCreator` → `Backpack.listItems` → `InventoryView` → `use_inventory_item()`.
+Leia nesta ordem: `Main.py` → `game.py` → `battle/controller.py` → `ui/battle_screen.py`. Depois siga uma funcionalidade inteira: por exemplo, digitar em `TextInput`, enviar em `ActConversation` e apresentar em `TextBox`. Para itens, acompanhe `ItemFactory` → `Backpack.items` → `InventoryView` → `use_inventory_item()`.
 
 Treine explicar o caminho de um evento, o motivo de cada estado e onde está a única fonte de HP do jogador. Experimente mudar uma constante visual e prever o resultado antes de executar. Não é necessário decorar cada linha; é necessário entender as responsabilidades e conseguir localizar a regra perguntada.
 
@@ -275,7 +277,7 @@ Ao retomar, o próximo objetivo é uma espada funcionando contra Froggit. Manter
 
 ## 10. Extra de apresentação: inspetor visual
 
-F3 liga e desliga o inspetor. Escolhemos uma tecla de função para não retirar caracteres da barra do ACT. O arquivo separado `debug_inspector.py` não é um framework de dev tools: contém uma lista de regiões e funções curtas para localizar e destacar o que está sob o mouse.
+F3 liga e desliga o inspetor. Escolhemos uma tecla de função para não retirar caracteres da barra do ACT. O arquivo separado `debug/inspector.py` não é um framework de dev tools: contém uma lista de regiões e funções curtas para localizar e destacar o que está sob o mouse.
 
 Cada região tem nome, retângulo e atributos. `collect()` lê esses dados da tela atual. `find_at()` testa se o ponto do mouse está dentro de cada retângulo. Se um item está dentro de um painel, ambos recebem borda azul; a menor caixa recebe amarelo e tem suas informações exibidas. Entre os botões, dá para selecionar visualmente o painel invisível que organiza o menu.
 
@@ -319,7 +321,7 @@ Para demonstrar, abra o jogo e escute a faixa 01, escolha um inimigo e observe a
 
 ## 13. Menu inicial, opções e encontros compartilhados
 
-O fluxo agora é título → Jogar → escolha do inimigo → batalha. O título ainda é provisório, definido por `GAME_TITLE` em `ui/start_screen.py`. As mesmas classes de botão são usadas nos menus novos. A escolha por botões substitui temporariamente o lobby explorável, que continua sendo uma tarefa extra.
+O fluxo agora é título → Jogar → escolha do inimigo → batalha. O título ainda é provisório, definido por `GAME_TITLE` em `config.py`. As mesmas classes de botão são usadas nos menus novos. A escolha por botões substitui temporariamente o lobby explorável, que continua sendo uma tarefa extra.
 
 `GameApp.scene` controla as telas gerais (`title`, `settings`, `enemies`, `battle`). `BattleState` continua controlando somente o que acontece dentro da batalha. Essa separação resolve a música: o tema depende da cena e do inimigo, não de cada ação individual do jogador.
 

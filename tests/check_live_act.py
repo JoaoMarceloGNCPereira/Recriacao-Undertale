@@ -1,4 +1,5 @@
 """Teste manual com IA real, dirigido pelos mesmos eventos da interface gráfica."""
+
 import argparse
 import os
 import sys
@@ -16,9 +17,16 @@ from game import GameApp
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--message", default="Você parece um sapo muito gentil. Não quero lutar; podemos conversar em paz?")
-    parser.add_argument("--screenshot", help="Salvar a primeira página da resposta em PNG")
-    parser.add_argument("--enemy", choices=("frog", "knight", "skeleton"), default="frog")
+    parser.add_argument(
+        "--message",
+        default="Você parece um sapo muito gentil. Não quero lutar; podemos conversar em paz?",
+    )
+    parser.add_argument(
+        "--screenshot", help="Salvar a primeira página da resposta em PNG"
+    )
+    parser.add_argument(
+        "--enemy", choices=("frog", "knight", "skeleton"), default="frog"
+    )
     args = parser.parse_args()
     pygame.init()
     try:
@@ -30,7 +38,10 @@ def main():
         deadline = time.monotonic() + 45
         clock = pygame.time.Clock()
         frames = 0
-        while time.monotonic() < deadline and app.controller.state == BattleState.ACT_WAITING:
+        while (
+            time.monotonic() < deadline
+            and app.controller.state == BattleState.ACT_WAITING
+        ):
             for event in pygame.event.get():
                 app.process_event(event)
             app.update(clock.tick(60) / 1000)
@@ -42,7 +53,9 @@ def main():
         app.update(60)  # Completa a digitação para a captura; não espera 60 segundos.
         app.draw()
         if args.screenshot:
-            pygame.image.save(app.window, args.screenshot)
+            screenshot_path = Path(args.screenshot)
+            screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+            pygame.image.save(app.window, str(screenshot_path))
         print(f"Frames desenhados durante a espera: {frames}")
         print(f"Convencimento: {app.controller.act_score}%")
         print(app.controller.act_text)

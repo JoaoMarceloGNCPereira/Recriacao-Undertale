@@ -1,4 +1,5 @@
 """Conversa gráfica com inimigo falso: teste determinístico, sem rede e sem chave."""
+
 import os
 import sys
 import unittest
@@ -11,11 +12,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pygame
 
-from battle.act_chat import ActChat
+from battle.act_conversation import ActConversation
 from battle.controller import BattleState
 from game import GameApp
 from ui.text_input import TextInput
-from ui.theme import FontBook
+from ui.theme import FontCache
 
 
 class FakeEnemy:
@@ -31,7 +32,11 @@ class FakeEnemy:
             raise TimeoutError("O teste nao liberou a resposta.")
         if self.error:
             raise RuntimeError(self.error)
-        return "Podemos conversar com calma e encontrar uma saida pacifica. " * 8, 45, True
+        return (
+            "Podemos conversar com calma e encontrar uma saida pacifica. " * 8,
+            45,
+            True,
+        )
 
 
 class ActFlowTests(unittest.TestCase):
@@ -45,8 +50,8 @@ class ActFlowTests(unittest.TestCase):
 
     def setUp(self):
         self.enemy = FakeEnemy()
-        self.chat = ActChat(enemy_factory=lambda: self.enemy)
-        self.app = GameApp(act_chat=self.chat, start_scene="battle")
+        self.chat = ActConversation(enemy_factory=lambda: self.enemy)
+        self.app = GameApp(act_conversation=self.chat, start_scene="battle")
         self.key(pygame.K_RIGHT)
         self.key(pygame.K_RETURN)
 
@@ -67,7 +72,7 @@ class ActFlowTests(unittest.TestCase):
         self.app.update(0.01)
 
     def finish_reading(self):
-        for _ in range(len(self.app.screen.dialogue.pages) * 2 + 1):
+        for _ in range(len(self.app.battle_screen.dialogue.pages) * 2 + 1):
             if self.app.controller.state == BattleState.ACT_INPUT:
                 break
             self.key(pygame.K_RETURN)
@@ -79,7 +84,7 @@ class ActFlowTests(unittest.TestCase):
         self.type_text("ação e coração!")
         self.key(pygame.K_BACKSPACE)
         self.key(pygame.K_SPACE)  # KEYDOWN não duplica o texto de TEXTINPUT.
-        self.assertEqual(self.app.screen.text_input.text, "ação e coração")
+        self.assertEqual(self.app.battle_screen.text_input.text, "ação e coração")
         self.assertEqual(self.app.controller.state, BattleState.ACT_INPUT)
 
     def test_one_request_while_waiting_then_read_and_talk_again(self):
@@ -89,8 +94,8 @@ class ActFlowTests(unittest.TestCase):
         self.assertEqual(self.app.controller.state, BattleState.ACT_WAITING)
         self.key(pygame.K_RETURN)
         self.type_text("Nao deve entrar no campo bloqueado")
-        self.assertFalse(self.chat.send("Duplicada"))
-        self.assertEqual(self.app.screen.text_input.text, "Podemos conversar?")
+        self.assertFalse(self.chat.send_message("Duplicada"))
+        self.assertEqual(self.app.battle_screen.text_input.text, "Podemos conversar?")
         self.app.update(0.1)
         self.app.draw()  # Deve continuar desenhando antes de a rede terminar.
         self.enemy.release.set()
@@ -99,9 +104,9 @@ class ActFlowTests(unittest.TestCase):
         self.assertEqual(self.app.controller.state, BattleState.ACT_RESPONSE)
         self.assertEqual(self.app.controller.act_score, 45)
         self.assertTrue(self.app.controller.act_convinced)
-        self.assertGreater(len(self.app.screen.dialogue.pages), 1)
+        self.assertGreater(len(self.app.battle_screen.dialogue.pages), 1)
         self.finish_reading()
-        self.assertEqual(self.app.screen.text_input.text, "")
+        self.assertEqual(self.app.battle_screen.text_input.text, "")
         self.type_text("Obrigado!")
         self.key(pygame.K_RETURN)
         self.receive()
@@ -115,7 +120,7 @@ class ActFlowTests(unittest.TestCase):
         self.enemy.release.set()
         self.receive()
         self.assertEqual(self.app.controller.state, BattleState.PLAYER_MENU)
-        self.assertIn("MERCY", self.app.screen.dialogue.page_text)
+        self.assertIn("MERCY", self.app.battle_screen.dialogue.page_text)
         self.key(pygame.K_RETURN)  # ACT continua selecionado.
         self.assertEqual(self.app.controller.state, BattleState.ACT_RESPONSE)
         self.assertEqual(self.enemy.messages, ["Ola"])
@@ -129,7 +134,7 @@ class ActFlowTests(unittest.TestCase):
             self.assertTrue(self.app.controller.act_error)
             self.assertNotIn("fake-private-key", self.app.controller.act_text)
             self.finish_reading()
-            self.assertEqual(self.app.screen.text_input.text, "Oi")
+            self.assertEqual(self.app.battle_screen.text_input.text, "Oi")
             self.enemy.error = None
             self.key(pygame.K_RETURN)
             self.receive()
@@ -137,13 +142,17 @@ class ActFlowTests(unittest.TestCase):
 
     def test_draft_survives_right_click_and_reentering_act(self):
         self.type_text("Mensagem ainda nao enviada")
-        self.app.process_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(400, 400), button=3))
+        self.app.process_event(
+            pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(400, 400), button=3)
+        )
         self.assertEqual(self.app.controller.state, BattleState.PLAYER_MENU)
         self.key(pygame.K_RETURN)
-        self.assertEqual(self.app.screen.text_input.text, "Mensagem ainda nao enviada")
+        self.assertEqual(
+            self.app.battle_screen.text_input.text, "Mensagem ainda nao enviada"
+        )
 
     def test_input_has_length_limit_and_drawing_does_not_change_draft(self):
-        field = TextInput((0, 0, 180, 32), FontBook().get(18), max_length=300)
+        field = TextInput((0, 0, 180, 32), FontCache().get_font(18), max_length=300)
         field.handle_event(pygame.event.Event(pygame.TEXTINPUT, text="x" * 400 + "\n"))
         self.assertEqual(len(field.text), 300)
         surface = pygame.Surface((640, 480))
@@ -153,8 +162,10 @@ class ActFlowTests(unittest.TestCase):
         self.assertEqual(surface.get_clip(), clip)
 
     def test_act_regions_fit_and_render_after_resizing(self):
-        layout = self.app.screen.layout
-        self.assertTrue(layout.act_panel.content_rect.contains(layout.act_dialogue_rect))
+        layout = self.app.battle_screen.layout
+        self.assertTrue(
+            layout.act_panel.content_rect.contains(layout.act_dialogue_rect)
+        )
         self.assertTrue(layout.act_panel.content_rect.contains(layout.act_input_rect))
         self.assertLess(layout.act_dialogue_rect.bottom, layout.act_input_rect.top)
         for size in ((640, 480), (1280, 720), (800, 900)):
@@ -168,7 +179,7 @@ class ActFlowTests(unittest.TestCase):
         self.receive()
         self.assertTrue(self.app.controller.mercy_available)
         self.key(pygame.K_ESCAPE)
-        self.app.screen.menu.selected_index = 3
+        self.app.battle_screen.menu.selected_index = 3
         self.key(pygame.K_RETURN)
         self.assertEqual(self.app.controller.state, BattleState.MERCY_MENU)
         self.key(pygame.K_RETURN)
@@ -195,7 +206,7 @@ class ActFlowTests(unittest.TestCase):
         self.type_text("Mais uma mensagem")
         self.key(pygame.K_RETURN)
         self.key(pygame.K_ESCAPE)
-        self.app.screen.menu.selected_index = 3
+        self.app.battle_screen.menu.selected_index = 3
         self.key(pygame.K_RETURN)
         self.key(pygame.K_RETURN)
         self.assertEqual(self.app.controller.state, BattleState.VICTORY)

@@ -1,4 +1,5 @@
 """Valida respostas da API sem abrir conexão ou usar uma chave."""
+
 import sys
 import unittest
 from pathlib import Path
@@ -6,18 +7,20 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from AI_Chat import EnemyAIChat
+from ai.enemy_chat import EnemyChatClient
 
 
 class AIChatTests(unittest.TestCase):
     def make_chat(self, response):
         # Ignora somente a criação do cliente externo; testa o processamento real.
-        chat = EnemyAIChat.__new__(EnemyAIChat)
+        chat = EnemyChatClient.__new__(EnemyChatClient)
         chat.enemy_name = "Froggit"
         chat.current_score = 0
         chat.threshold = 30
         chat.is_convinced = False
-        chat.chat = SimpleNamespace(send_message=lambda message: SimpleNamespace(text=response))
+        chat.chat = SimpleNamespace(
+            send_message=lambda message: SimpleNamespace(text=response)
+        )
         return chat
 
     def test_score_tag_is_removed_and_score_is_limited(self):

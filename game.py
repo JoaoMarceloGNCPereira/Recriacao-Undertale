@@ -1,83 +1,121 @@
 """Loop do jogo: recebe eventos, desenha e mantém a janela responsiva."""
+
 import pygame
 
 from battle.controller import BattleController, BattleState
 from ui.battle_screen import BattleScreen
 from ui.layout import DEFAULT_WINDOW_SIZE
 from ui.viewport import Viewport
-from debug_inspector import DebugInspector
-from music_player import MusicPlayer
-from ui.start_screen import StartScreen, WINDOW_SIZES
-from battle.enemies import ENEMIES
+from debug.inspector import DebugInspector
+from audio.music import MusicPlayer
+from ui.front_menu_screen import FrontMenuScreen
+from ui.menu_commands import MenuAction
+from config import Scene, WINDOW_SIZES, VOLUME_STEP, TARGET_FPS, WINDOW_BOTTOM_MARGIN
 
 
 class GameApp:
-    def __init__(self, window_size=DEFAULT_WINDOW_SIZE, act_chat=None, start_scene="title", enemy_key="frog"):
+    """Coordena cenas, janela e eventos; as regras da partida ficam no controlador."""
+
+    def __init__(
+        self,
+        window_size=DEFAULT_WINDOW_SIZE,
+        act_conversation=None,
+        start_scene=Scene.TITLE,
+        enemy_key="frog",
+    ):
         self.window = pygame.display.set_mode(window_size, pygame.RESIZABLE)
         pygame.display.set_caption("Undertale - Battle Prototype")
         self.viewport = Viewport(self.window.get_size())
-        self.controller = BattleController(act_chat=act_chat, enemy_key=enemy_key)
-        self.screen = BattleScreen(self.controller)
+        self.controller = BattleController(
+            act_conversation=act_conversation, enemy_key=enemy_key
+        )
+        self.battle_screen = BattleScreen(self.controller)
         self.running = True
         self.inspector = DebugInspector()
         self.mouse_position = pygame.mouse.get_pos()
         self.music = MusicPlayer()
-        self.sounds = self.screen.sounds
-        self.front_menu = StartScreen(self.screen.fonts)
-        self.scene = start_scene
+        self.sounds = self.battle_screen.sounds
+        self.front_menu = FrontMenuScreen(self.battle_screen.fonts)
+        self.scene = Scene(start_scene)
         desktop = pygame.display.get_desktop_sizes()[0]
-        self.window_sizes = [size for size in WINDOW_SIZES if size[0] <= desktop[0] and size[1] <= desktop[1] - 64]
+        self.window_sizes = [
+            size
+            for size in WINDOW_SIZES
+            if size[0] <= desktop[0] and size[1] <= desktop[1] - WINDOW_BOTTOM_MARGIN
+        ]
         if not self.window_sizes:
             self.window_sizes = [(640, 480)]
-        if start_scene != "battle":
+        if start_scene != Scene.BATTLE:
             self.front_menu.show(start_scene)
-        self._sync_music()
+        self._update_background_music()
 
-    def _sync_music(self):
-        theme = self.controller.enemy_theme if self.scene == "battle" else "menu"
+    def _update_background_music(self):
+        """Só troca de faixa ao mudar de cena ou inimigo, nunca ao trocar de ação."""
+        theme = self.controller.enemy_theme if self.scene == Scene.BATTLE else "menu"
         self.music.play(theme)
 
     def show_scene(self, scene):
-        self.screen.set_input_focus(allowed=False)
-        self.scene = scene
+        """Abre uma tela inicial e desativa a digitação da batalha anterior."""
+        self.battle_screen.set_input_focus(allowed=False)
+        self.scene = Scene(scene)
         self.front_menu.show(scene)
-        self._sync_music()
+        self._update_background_music()
 
     def start_battle(self, enemy_key):
+        """Cria um encontro independente, reaproveitando áudio e configurações."""
         # Um encontro novo tem seu próprio estado, mochila e conversa.
         self.controller = BattleController(enemy_key=enemy_key)
-        self.screen = BattleScreen(self.controller, sounds=self.sounds)
-        self.scene = "battle"
-        self._sync_music()
+        self.battle_screen = BattleScreen(self.controller, sounds=self.sounds)
+        self.scene = Scene.BATTLE
+        self._update_background_music()
 
     def _handle_front_menu(self, event, position):
-        action = self.front_menu.handle_event(event, position)
-        if action is None:
+        """Recebe uma ação com nome, em vez de interpretar índices de botões."""
+        command = self.front_menu.handle_event(event, position)
+        if command is None:
             return
-        index, direction = action
-        self.front_menu.buttons[index].flash()
-        if self.scene == "title":
-            self.show_scene("enemies" if index == 0 else "settings")
-        elif self.scene == "enemies":
-            if index == 3:
-                self.show_scene("title")
-            else:
-                self.start_battle(list(ENEMIES)[index])
-        elif index == 0:
-            self.music.set_volume(round(self.music.volume + direction * 0.05, 2))
-        elif index == 1:
-            self.sounds.set_volume(round(self.sounds.volume + direction * 0.05, 2))
-        elif index == 2:
-            current = self.window.get_size()
-            size_index = self.window_sizes.index(current) if current in self.window_sizes else -1
-            size = self.window_sizes[(size_index + direction) % len(self.window_sizes)]
-            self.window = pygame.display.set_mode(size, pygame.RESIZABLE)
-            self.viewport.resize(size)
-        else:
-            self.show_scene("title")
+        self.front_menu.buttons[self.front_menu.selected_index].flash()
+        self._execute_menu_command(command)
         self.sounds.play("confirm")
 
+    def _execute_menu_command(self, command):
+        """Cada opção possui uma ação própria, independente da ordem na interface."""
+        if command.action == MenuAction.START_GAME:
+            self.show_scene(Scene.ENEMY_SELECTION)
+        elif command.action == MenuAction.OPEN_SETTINGS:
+            self.show_scene(Scene.SETTINGS)
+        elif command.action == MenuAction.RETURN_TO_TITLE:
+            self.show_scene(Scene.TITLE)
+        elif command.action == MenuAction.SELECT_ENEMY:
+            self.start_battle(command.enemy_key)
+        elif command.action == MenuAction.ADJUST_MUSIC_VOLUME:
+            self._change_music_volume(command.adjustment)
+        elif command.action == MenuAction.ADJUST_EFFECTS_VOLUME:
+            self._change_effects_volume(command.adjustment)
+        elif command.action == MenuAction.CHANGE_WINDOW_SIZE:
+            self._change_window_size(command.adjustment)
+
+    def _change_music_volume(self, adjustment):
+        volume = round(self.music.volume + adjustment * VOLUME_STEP, 2)
+        self.music.set_volume(volume)
+
+    def _change_effects_volume(self, adjustment):
+        volume = round(self.sounds.volume + adjustment * VOLUME_STEP, 2)
+        self.sounds.set_volume(volume)
+
+    def _change_window_size(self, adjustment):
+        """Percorre os tamanhos que cabem no monitor e atualiza a escala do mouse."""
+        current_size = self.window.get_size()
+        current_index = -1
+        if current_size in self.window_sizes:
+            current_index = self.window_sizes.index(current_size)
+        next_index = (current_index + adjustment) % len(self.window_sizes)
+        next_size = self.window_sizes[next_index]
+        self.window = pygame.display.set_mode(next_size, pygame.RESIZABLE)
+        self.viewport.resize(next_size)
+
     def process_event(self, event):
+        """Encaminha um evento para a cena ativa; F3 bloqueia ações, não atualizações."""
         if event.type == pygame.QUIT:
             self.running = False
             self.music.stop()
@@ -89,48 +127,67 @@ class GameApp:
         if event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
             if not getattr(event, "repeat", False):
                 self.inspector.enabled = not self.inspector.enabled
-                self.screen.set_input_focus(allowed=not self.inspector.enabled and self.scene == "battle")
+                self.battle_screen.set_input_focus(
+                    allowed=not self.inspector.enabled and self.scene == Scene.BATTLE
+                )
             return
         if self.inspector.enabled:
             return  # Inspecionar não seleciona, envia, consome nem equipa nada.
-        position = self.viewport.to_logical(event.pos) if hasattr(event, "pos") else None
+        position = (
+            self.viewport.to_logical(event.pos) if hasattr(event, "pos") else None
+        )
         back = (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE) or (
-            event.type == pygame.MOUSEBUTTONDOWN and event.button == 3 and position is not None)
-        if self.scene != "battle":
+            event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 3
+            and position is not None
+        )
+        if self.scene != Scene.BATTLE:
             if back:
-                self.show_scene("title")
+                self.show_scene(Scene.TITLE)
             else:
                 self._handle_front_menu(event, position)
             return
-        if back and self.controller.state in (BattleState.PLAYER_MENU, BattleState.VICTORY):
-            self.show_scene("enemies")
+        if back and self.controller.state in (
+            BattleState.PLAYER_MENU,
+            BattleState.VICTORY,
+        ):
+            self.show_scene(Scene.ENEMY_SELECTION)
             return
-        self.screen.handle_event(event, position)
-        self._sync_music()
+        self.battle_screen.handle_event(event, position)
+        self._update_background_music()
 
     def draw(self):
         self.viewport.resize(self.window.get_size())
-        if self.scene == "battle":
-            self.screen.draw(self.viewport.canvas)
+        if self.scene == Scene.BATTLE:
+            self.battle_screen.draw(self.viewport.canvas)
         else:
-            self.front_menu.draw(self.viewport.canvas, self.music.volume, self.sounds.volume, self.window.get_size())
+            self.front_menu.draw(
+                self.viewport.canvas,
+                self.music.volume,
+                self.sounds.volume,
+                self.window.get_size(),
+            )
         if self.inspector.enabled:
-            self.inspector.collect(self.screen if self.scene == "battle" else self.front_menu)
+            self.inspector.collect(
+                self.battle_screen if self.scene == Scene.BATTLE else self.front_menu
+            )
             position = self.viewport.to_logical(self.mouse_position)
-            self.inspector.draw(self.viewport.canvas, position, self.screen.fonts)
+            self.inspector.draw(
+                self.viewport.canvas, position, self.battle_screen.fonts
+            )
         self.viewport.present(self.window)
 
     def update(self, dt):
-        if self.scene == "battle":
-            self.screen.update(dt)
+        if self.scene == Scene.BATTLE:
+            self.battle_screen.update(dt)
         else:
             self.front_menu.update(dt)
-        self._sync_music()
+        self._update_background_music()
 
     def run(self):
         clock = pygame.time.Clock()
         while self.running:
-            dt = clock.tick(60) / 1000
+            dt = clock.tick(TARGET_FPS) / 1000
             for event in pygame.event.get():
                 self.process_event(event)
             if self.running:

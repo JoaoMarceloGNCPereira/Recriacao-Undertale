@@ -1,4 +1,5 @@
 """Regras dos itens existentes e navegação da mochila/MERCY, sem rede."""
+
 import os
 import sys
 import unittest
@@ -9,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pygame
 
-from Items import Backpack, Item, ItemsCreator, Potion, Weapon
+from models.items import Backpack, Item, ItemFactory, Potion, Weapon
 from battle.controller import BattleController, BattleState
 from game import GameApp
 from ui import theme
@@ -19,50 +20,55 @@ class InventoryRulesTests(unittest.TestCase):
     def setUp(self):
         self.controller = BattleController()
         self.controller.select_action("ITEM")
-        self.creator = ItemsCreator()
+        self.creator = ItemFactory()
 
     def test_existing_constructors_and_factories_keep_working(self):
         item = Item("Stone", 1, 1, 1, 1, "A stone")
-        potion = self.creator.createPotion("healing", 10, 1)
-        sword = self.creator.createSword("Sword", 1, 1, 1, "", 10, 5)
-        bow = self.creator.createBow("Bow", 1, 1, 1, "", 10, 5)
-        staff = self.creator.createMagicStaff("Staff", 1, 1, 1, "", 10, 5)
+        potion = self.creator.create_potion("healing", 10, 1)
+        sword = self.creator.create_sword("Sword", 1, 1, 1, "", 10, 5)
+        bow = self.creator.create_bow("Bow", 1, 1, 1, "", 10, 5)
+        staff = self.creator.create_magic_staff("Staff", 1, 1, 1, "", 10, 5)
         self.assertEqual(item.quantity, 1)
         self.assertIsInstance(potion, Potion)
-        self.assertTrue(all(isinstance(weapon, Weapon) for weapon in (sword, bow, staff)))
-        self.assertEqual([weapon.weapon_type for weapon in (sword, bow, staff)], ["sword", "bow", "staff"])
+        self.assertTrue(
+            all(isinstance(weapon, Weapon) for weapon in (sword, bow, staff))
+        )
+        self.assertEqual(
+            [weapon.weapon_type for weapon in (sword, bow, staff)],
+            ["sword", "bow", "staff"],
+        )
 
     def test_healing_is_limited_to_max_hp_and_consumes_one(self):
         data = self.controller
-        potion = data.backpack.listItems[0]
-        data.player.currentHp = 17
+        potion = data.backpack.items[0]
+        data.player.current_hp = 17
         data.use_inventory_item(0)
-        self.assertEqual(data.player.currentHp, 20)
+        self.assertEqual(data.player.current_hp, 20)
         self.assertEqual(potion.quantity, 2)
-        self.assertEqual(potion.currentDurability, 1)
+        self.assertEqual(potion.durability, 1)
 
     def test_full_hp_does_not_waste_healing_potion(self):
         data = self.controller
-        potion = data.backpack.listItems[0]
+        potion = data.backpack.items[0]
         self.assertIn("guardada", data.use_inventory_item(0))
         self.assertEqual(potion.quantity, 3)
 
     def test_special_potion_applies_all_effects_and_last_unit_disappears(self):
         data = self.controller
-        potion = self.creator.createPotion("special", 20, 1, 5, 3, 2)
+        potion = self.creator.create_potion("special", 20, 1, 5, 3, 2)
         data.backpack = Backpack([potion])
-        data.player.currentHp = 10
+        data.player.current_hp = 10
         data.use_inventory_item(0)
-        self.assertEqual(data.player.currentHp, 15)
+        self.assertEqual(data.player.current_hp, 15)
         self.assertEqual(data.player.strength_bonus, 3)
         self.assertEqual(data.player.defense_bonus, 2)
-        self.assertEqual(data.backpack.listItems, [])
+        self.assertEqual(data.backpack.items, [])
         self.assertIn("Nenhum", data.use_inventory_item(0))
 
     def test_equipping_swapping_and_unequipping_reuse_same_weapon_objects(self):
         data = self.controller
-        sword, bow = data.backpack.listItems[3:5]
-        original_count = len(data.backpack.listItems)
+        sword, bow = data.backpack.items[3:5]
+        original_count = len(data.backpack.items)
         self.assertEqual(data.backpack.attack_type, "sword")
         data.use_inventory_item(3)
         self.assertIs(data.backpack.equipped_weapon, sword)
@@ -72,40 +78,42 @@ class InventoryRulesTests(unittest.TestCase):
         data.use_inventory_item(4)
         self.assertIsNone(data.backpack.equipped_weapon)
         self.assertEqual(data.backpack.attack_type, "sword")
-        self.assertEqual(len(data.backpack.listItems), original_count)
-        self.assertEqual(bow.currentDurability, 0.6)
+        self.assertEqual(len(data.backpack.items), original_count)
+        self.assertEqual(bow.durability, 0.6)
 
     def test_broken_weapon_and_zero_total_durability_are_safe(self):
         data = self.controller
-        sword = data.backpack.listItems[3]
-        sword.currentDurability = 0
+        sword = data.backpack.items[3]
+        sword.durability = 0
         self.assertIn("quebrada", data.use_inventory_item(3))
         self.assertIsNone(data.backpack.equipped_weapon)
-        sword.totalDurability = 0
+        sword.max_durability = 0
         self.assertEqual(sword.durability_ratio, 0)
 
     def test_generic_item_is_inspectable_without_being_consumed(self):
         data = self.controller
-        item = data.backpack.listItems[-1]
-        self.assertIn("nao tem uso", data.use_inventory_item(len(data.backpack.listItems) - 1))
+        item = data.backpack.items[-1]
+        self.assertIn(
+            "nao tem uso", data.use_inventory_item(len(data.backpack.items) - 1)
+        )
         self.assertEqual(item.quantity, 4)
 
     def test_removing_equipped_weapon_clears_reference(self):
         backpack = self.controller.backpack
-        sword = backpack.listItems[3]
+        sword = backpack.items[3]
         backpack.equip_weapon(sword)
-        backpack.removeItem(sword)
+        backpack.remove_item(sword)
         self.assertIsNone(backpack.equipped_weapon)
         self.assertEqual(backpack.attack_type, "sword")
-        self.assertEqual(Backpack().listItems, [])
+        self.assertEqual(Backpack().items, [])
 
     def test_items_cannot_be_used_outside_inventory_state(self):
         data = self.controller
         data.return_to_menu()
-        data.player.currentHp = 10
+        data.player.current_hp = 10
         data.use_inventory_item(0)
-        self.assertEqual(data.player.currentHp, 10)
-        self.assertEqual(data.backpack.listItems[0].quantity, 3)
+        self.assertEqual(data.player.current_hp, 10)
+        self.assertEqual(data.backpack.items[0].quantity, 3)
 
 
 class InventoryAndMercyScreenTests(unittest.TestCase):
@@ -124,20 +132,28 @@ class InventoryAndMercyScreenTests(unittest.TestCase):
         self.app.process_event(pygame.event.Event(pygame.KEYDOWN, key=key))
 
     def open_action(self, index):
-        self.app.screen.menu.selected_index = index
+        self.app.battle_screen.menu.selected_index = index
         self.key(pygame.K_RETURN)
 
     def click(self, point, button=1):
         viewport = self.app.viewport
-        position = (round(viewport.display_rect.x + point[0] * viewport.display_rect.width / 640),
-                    round(viewport.display_rect.y + point[1] * viewport.display_rect.height / 480))
-        self.app.process_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=position, button=button))
+        position = (
+            round(
+                viewport.display_rect.x + point[0] * viewport.display_rect.width / 640
+            ),
+            round(
+                viewport.display_rect.y + point[1] * viewport.display_rect.height / 480
+            ),
+        )
+        self.app.process_event(
+            pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=position, button=button)
+        )
 
     def test_pages_select_and_equip_with_keyboard(self):
         self.open_action(2)
         self.assertEqual(self.app.controller.state, BattleState.ITEM_MENU)
         self.key(pygame.K_RIGHT)
-        self.assertEqual(self.app.screen.inventory.page_index, 1)
+        self.assertEqual(self.app.battle_screen.inventory.page_index, 1)
         self.key(pygame.K_DOWN)
         self.key(pygame.K_RETURN)
         self.assertEqual(self.app.controller.backpack.attack_type, "bow")
@@ -147,30 +163,34 @@ class InventoryAndMercyScreenTests(unittest.TestCase):
 
     def test_scaled_mouse_click_changes_page_and_equips_weapon(self):
         self.open_action(2)
-        inventory = self.app.screen.inventory
+        inventory = self.app.battle_screen.inventory
         self.click(inventory.next_rect.center)
         self.assertEqual(inventory.page_index, 1)
         self.click(inventory.row_rects[0].center)
-        self.assertIs(self.app.controller.backpack.equipped_weapon,
-                      self.app.controller.backpack.listItems[3])
+        self.assertIs(
+            self.app.controller.backpack.equipped_weapon,
+            self.app.controller.backpack.items[3],
+        )
         self.click((300, 290), button=3)
         self.assertEqual(self.app.controller.state, BattleState.PLAYER_MENU)
 
     def test_last_potion_and_empty_inventory_keep_selection_valid(self):
-        self.app.controller.backpack = Backpack([ItemsCreator().createPotion("healing", 1, 1)])
-        self.app.controller.player.currentHp = 10
+        self.app.controller.backpack = Backpack(
+            [ItemFactory().create_potion("healing", 1, 1)]
+        )
+        self.app.controller.player.current_hp = 10
         self.open_action(2)
         self.key(pygame.K_RETURN)
-        self.assertEqual(self.app.controller.backpack.listItems, [])
-        self.assertEqual(self.app.screen.inventory.selected_index, 0)
+        self.assertEqual(self.app.controller.backpack.items, [])
+        self.assertEqual(self.app.battle_screen.inventory.selected_index, 0)
         self.key(pygame.K_RETURN)
         self.key(pygame.K_RIGHT)
         self.app.draw()
-        self.assertEqual(self.app.controller.player.currentHp, 20)
+        self.assertEqual(self.app.controller.player.current_hp, 20)
 
     def test_inventory_can_render_long_names_and_resized_windows(self):
         self.open_action(2)
-        self.app.controller.backpack.listItems[0].name = "Very Long Potion Name " * 30
+        self.app.controller.backpack.items[0].name = "Very Long Potion Name " * 30
         for size in ((640, 480), (1280, 720), (800, 900)):
             self.app.window = pygame.display.set_mode(size, pygame.RESIZABLE)
             self.app.draw()
@@ -182,13 +202,17 @@ class InventoryAndMercyScreenTests(unittest.TestCase):
         self.assertFalse(self.app.controller.mercy_available)
         self.key(pygame.K_ESCAPE)
         self.app.controller.act_convinced = True
-        self.app.update(0.3)  # A cor de confirmação é temporária; depois volta ao verde.
+        self.app.update(
+            0.3
+        )  # A cor de confirmação é temporária; depois volta ao verde.
         self.app.draw()
-        border = self.app.screen.menu.buttons[3].rect.topleft
-        self.assertEqual(tuple(self.app.viewport.canvas.get_at(border))[:3], theme.MERCY_READY)
+        border = self.app.battle_screen.menu.buttons[3].rect.topleft
+        self.assertEqual(
+            tuple(self.app.viewport.canvas.get_at(border))[:3], theme.MERCY_READY
+        )
         self.open_action(3)
         self.assertEqual(self.app.controller.state, BattleState.MERCY_MENU)
-        self.click(self.app.screen.dialogue.rect.center)
+        self.click(self.app.battle_screen.dialogue.rect.center)
         self.assertEqual(self.app.controller.state, BattleState.VICTORY)
         finished_controller = self.app.controller
         self.key(pygame.K_ESCAPE)

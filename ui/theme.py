@@ -1,7 +1,8 @@
 """Cores e fontes compartilhadas pela interface."""
+
 import pygame
 
-from AppPaths import resource_path
+from app_paths import resource_path
 
 BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
@@ -30,12 +31,16 @@ def draw_spaced_text(surface, font, text, position, color=WHITE):
         x += font.size(word)[0] + font.size(" ")[0] + WORD_SPACING
 
 
-class FontBook:
+class FontCache:
+    """Carrega uma fonte por tamanho e reaproveita o objeto nos frames seguintes."""
+
     def __init__(self):
         self._fonts = {}
 
-    def get(self, size):
+    def get_font(self, size):
         if size not in self._fonts:
             path = resource_path("determination.ttf")
-            self._fonts[size] = pygame.font.Font(str(path) if path.is_file() else None, size)
+            self._fonts[size] = pygame.font.Font(
+                str(path) if path.is_file() else None, size
+            )
         return self._fonts[size]

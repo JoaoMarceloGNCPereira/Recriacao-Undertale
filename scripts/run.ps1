@@ -3,13 +3,14 @@
 Prepara o ambiente Python e inicia o jogo.
 #>
 param(
-    [ValidateSet("Main.py", "test_act.py")]
+    [ValidateSet("Main.py", "scripts/act_console.py")]
     [string]$EntryPoint = "Main.py",
     [string]$Message = ""
 )
 
 $ErrorActionPreference = "Stop"
-$projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$scriptsDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
+$projectRoot = Split-Path -Parent $scriptsDirectory
 Set-Location $projectRoot
 $venvPython = Join-Path $projectRoot ".venv\Scripts\python.exe"
 
@@ -31,7 +32,7 @@ Write-Host "Instalando/atualizando dependências..."
 & $venvPython -m pip install -r requirements.txt
 if ($LASTEXITCODE -ne 0) { throw "Não foi possível instalar as dependências." }
 
-if ($EntryPoint -eq "test_act.py" -and $Message) {
+if ($EntryPoint -eq "scripts/act_console.py" -and $Message) {
     & $venvPython $EntryPoint --message $Message
 } else {
     & $venvPython $EntryPoint

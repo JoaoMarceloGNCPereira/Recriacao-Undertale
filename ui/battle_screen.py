@@ -1,4 +1,5 @@
 """Compõe a tela usando layout, painéis, fontes e o menu reutilizável."""
+
 import pygame
 
 from battle.controller import BattleState
@@ -8,24 +9,34 @@ from ui.menu import ActionMenu
 from ui.text_box import TextBox
 from ui.text_input import TextInput
 from ui.inventory_view import InventoryView
-from sound_effects import SoundEffects
+from audio.sound_effects import SoundEffects
 
 
 class BattleScreen:
+    """Interface única dos encontros. Encaminha eventos, sem executar rede ou dano."""
+
     def __init__(self, controller, sounds=None):
         self.controller = controller
         self.layout = BattleLayout()
-        self.fonts = theme.FontBook()
+        self.fonts = theme.FontCache()
         self.menu = ActionMenu(self.layout.button_rects)
-        self.menu_dialogue = TextBox(self.layout.dialogue_panel.content_rect,
-                                     self.fonts.get(20), self.fonts.get(11))
-        self.act_dialogue = TextBox(self.layout.act_dialogue_rect,
-                                    self.fonts.get(20), self.fonts.get(11))
-        self.text_input = TextInput(self.layout.act_input_rect, self.fonts.get(18))
-        self.inventory = InventoryView(self.layout.inventory_panel.content_rect, self.fonts)
+        self.menu_dialogue = TextBox(
+            self.layout.dialogue_panel.content_rect,
+            self.fonts.get_font(20),
+            self.fonts.get_font(11),
+        )
+        self.act_dialogue = TextBox(
+            self.layout.act_dialogue_rect,
+            self.fonts.get_font(20),
+            self.fonts.get_font(11),
+        )
+        self.text_input = TextInput(self.layout.act_input_rect, self.fonts.get_font(18))
+        self.inventory = InventoryView(
+            self.layout.inventory_panel.content_rect, self.fonts
+        )
         self.waiting_time = 0
         self.sounds = sounds if sounds is not None else SoundEffects()
-        self._show_dialogue()
+        self._refresh_dialogue()
 
     @property
     def act_open(self):
@@ -35,13 +46,21 @@ class BattleScreen:
     def dialogue(self):
         return self.act_dialogue if self.act_open else self.menu_dialogue
 
-    def _show_dialogue(self):
-        self.dialogue.set_text("\n".join(self.controller.dialogue_lines),
-                               animate=self.controller.state in (
-                                   BattleState.ACTION_PREVIEW, BattleState.ACT_RESPONSE, BattleState.VICTORY))
+    def _refresh_dialogue(self):
+        """Copia o texto do estado atual para a caixa correta e ajusta o foco."""
+        self.dialogue.set_text(
+            "\n".join(self.controller.dialogue_lines),
+            animate=self.controller.state
+            in (
+                BattleState.ACTION_PREVIEW,
+                BattleState.ACT_RESPONSE,
+                BattleState.VICTORY,
+            ),
+        )
         self.set_input_focus()
 
     def set_input_focus(self, allowed=True):
+        """Ativa TEXTINPUT somente no ACT; o inspetor pode suspender esse foco."""
         if allowed and self.controller.state == BattleState.ACT_INPUT:
             pygame.key.start_text_input()
             pygame.key.set_repeat(400, 35)
@@ -53,87 +72,127 @@ class BattleScreen:
         if self.controller.state == BattleState.VICTORY:
             return
         self.controller.return_to_menu()
-        self._show_dialogue()
+        self._refresh_dialogue()
 
     def _advance_reading(self):
-        if self.dialogue.advance():
+        if self.dialogue.advance_or_complete_page():
             if self.controller.state == BattleState.ACT_RESPONSE:
                 if not self.controller.act_error:
                     self.text_input.clear()
                 self.controller.finish_act_reading()
-                self._show_dialogue()
+                self._refresh_dialogue()
             else:
                 self._return_to_menu()
 
     def handle_event(self, event, mouse_position=None):
-        if (event.type == pygame.KEYDOWN and getattr(event, "repeat", False)
-                and event.key in (pygame.K_RETURN, pygame.K_SPACE)):
+        """Encaminha a entrada apenas ao componente que pertence ao estado ativo."""
+        if (
+            event.type == pygame.KEYDOWN
+            and getattr(event, "repeat", False)
+            and event.key in (pygame.K_RETURN, pygame.K_SPACE)
+        ):
             return
         back_key = event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
-        back_click = (event.type == pygame.MOUSEBUTTONDOWN and event.button == 3
-                      and mouse_position is not None)
+        back_click = (
+            event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 3
+            and mouse_position is not None
+        )
         if back_key or back_click:
             self._return_to_menu()
         elif self.controller.state == BattleState.ACT_INPUT:
-            message = self.text_input.handle_event(event)
-            if message and self.controller.send_act(message):
-                self._show_dialogue()
+            self._handle_act_input(event)
         elif self.controller.state == BattleState.ACT_WAITING:
             return  # A janela continua recebendo eventos, mas não envia duas mensagens.
         elif self.controller.state == BattleState.ITEM_MENU:
-            index = self.inventory.handle_event(event, self.controller.backpack, mouse_position)
-            if index is not None:
-                item = self.controller.backpack.listItems[index]
-                self.inventory.notice = self.controller.use_inventory_item(index)
-                success = self.controller.item_action_succeeded
-                self.inventory.flash(item, success)
-                self.sounds.play("success" if success else "error")
-                self.inventory.clamp_selection(self.controller.backpack)
+            self._handle_inventory_input(event, mouse_position)
         elif self.controller.state == BattleState.MERCY_MENU:
-            confirm_key = event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_SPACE)
-            confirm_click = (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
-                             and mouse_position is not None and self.dialogue.rect.collidepoint(mouse_position))
-            if confirm_key or confirm_click:
-                if self.controller.spare_enemy():
-                    self.sounds.play("success")
-                    self.menu.buttons[3].flash()
-                    self._show_dialogue()
-                else:
-                    self.sounds.play("error")
+            self._handle_mercy_input(event, mouse_position)
         elif self.controller.state == BattleState.PLAYER_MENU:
-            action = self.menu.handle_event(event, mouse_position)
-            if action:
-                self.menu.buttons[self.menu.selected_index].flash()
-                self.sounds.play("confirm")
-                self.controller.select_action(action)
-                self.inventory.notice = ""
-                self._show_dialogue()
+            self._handle_action_menu_input(event, mouse_position)
         else:
-            # Um toque corresponde a uma ação, sem pular páginas ao segurar Enter.
-            if event.type == pygame.KEYDOWN and not getattr(event, "repeat", False):
-                if event.key == pygame.K_LEFT:
-                    self.dialogue.previous_page()
-                elif event.key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_RIGHT):
-                    self._advance_reading()
-            elif (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
-                  and mouse_position is not None
-                  and self.dialogue.rect.collidepoint(mouse_position)):
-                if self.dialogue.page_index > 0 and self.dialogue.previous_rect.collidepoint(mouse_position):
-                    self.dialogue.previous_page()
-                else:
-                    self._advance_reading()
+            self._handle_reading_input(event, mouse_position)
+
+    def _handle_act_input(self, event):
+        message = self.text_input.handle_event(event)
+        if message and self.controller.send_act(message):
+            self._refresh_dialogue()
+
+    def _handle_inventory_input(self, event, mouse_position):
+        selected_index = self.inventory.handle_event(
+            event, self.controller.backpack, mouse_position
+        )
+        if selected_index is None:
+            return
+        # Guarda a referência antes de consumir: a última unidade pode sair da lista.
+        item = self.controller.backpack.items[selected_index]
+        self.inventory.notice = self.controller.use_inventory_item(selected_index)
+        success = self.controller.item_action_succeeded
+        self.inventory.flash(item, success)
+        self.sounds.play("success" if success else "error")
+        self.inventory.keep_selection_in_bounds(self.controller.backpack)
+
+    def _handle_mercy_input(self, event, mouse_position):
+        confirm_key = event.type == pygame.KEYDOWN and event.key in (
+            pygame.K_RETURN,
+            pygame.K_SPACE,
+        )
+        confirm_click = (
+            event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 1
+            and mouse_position is not None
+            and self.dialogue.rect.collidepoint(mouse_position)
+        )
+        if not (confirm_key or confirm_click):
+            return
+        if self.controller.spare_enemy():
+            self.sounds.play("success")
+            self.menu.button_for_action("MERCY").flash()
+            self._refresh_dialogue()
+        else:
+            self.sounds.play("error")
+
+    def _handle_action_menu_input(self, event, mouse_position):
+        action = self.menu.handle_event(event, mouse_position)
+        if action:
+            self.menu.button_for_action(action).flash()
+            self.sounds.play("confirm")
+            self.controller.select_action(action)
+            self.inventory.notice = ""
+            self._refresh_dialogue()
+
+    def _handle_reading_input(self, event, mouse_position):
+        if event.type == pygame.KEYDOWN and not getattr(event, "repeat", False):
+            if event.key == pygame.K_LEFT:
+                self.dialogue.previous_page()
+            elif event.key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_RIGHT):
+                self._advance_reading()
+        elif (
+            event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 1
+            and mouse_position is not None
+            and self.dialogue.rect.collidepoint(mouse_position)
+        ):
+            if (
+                self.dialogue.page_index > 0
+                and self.dialogue.previous_rect.collidepoint(mouse_position)
+            ):
+                self.dialogue.previous_page()
+            else:
+                self._advance_reading()
 
     def update(self, dt):
+        """Atualiza timers e recolhe respostas prontas sem esperar a rede."""
         self.menu.update(dt)
         self.inventory.update(dt)
         if self.controller.update():
-            self._show_dialogue()
+            self._refresh_dialogue()
         self.dialogue.update(dt)
         self.text_input.update(dt)
         self.waiting_time += dt
 
     def _text(self, surface, text, position, size=22, color=theme.WHITE):
-        surface.blit(self.fonts.get(size).render(text, False, color), position)
+        surface.blit(self.fonts.get_font(size).render(text, False, color), position)
 
     def _draw_enemy_placeholder(self, surface):
         # Apenas marca a região do futuro sprite; não é a arte final do inimigo.
@@ -149,7 +208,7 @@ class BattleScreen:
             ("SPRITE", frame.centery - 10, 18, theme.MUTED),
             (self.controller.enemy_name, frame.bottom + 12, 18, theme.WHITE),
         ):
-            label = self.fonts.get(size).render(text, False, color)
+            label = self.fonts.get_font(size).render(text, False, color)
             surface.blit(label, label.get_rect(midtop=(area.centerx, y)))
         if self.act_open:
             progress = f"CONVENCIMENTO: {self.controller.act_score}%"
@@ -160,8 +219,13 @@ class BattleScreen:
             weapon = self.controller.backpack.equipped_weapon
             name = weapon.name if weapon else "SEM ARMA (ESPADA PADRAO)"
             player = self.controller.player
-            self._text(surface, f"ARMA: {name} | FOR +{player.strength_bonus} DEF +{player.defense_bonus}",
-                       (48, 190), size=11, color=theme.MUTED)
+            self._text(
+                surface,
+                f"ARMA: {name} | FOR +{player.strength_bonus} DEF +{player.defense_bonus}",
+                (48, 190),
+                size=11,
+                color=theme.MUTED,
+            )
 
     def _draw_dialogue(self, surface):
         if self.controller.state == BattleState.ITEM_MENU:
@@ -172,19 +236,34 @@ class BattleScreen:
         panel.draw(surface)
         footer_hint = None
         if self.controller.state == BattleState.MERCY_MENU:
-            footer_hint = "ENTER: POUPAR | ESC / DIREITO: VOLTAR" if self.controller.mercy_available else "ESC / DIREITO: VOLTAR"
-        elif self.controller.state == BattleState.VICTORY and self.dialogue.page_complete:
+            footer_hint = (
+                "ENTER: POUPAR | ESC / DIREITO: VOLTAR"
+                if self.controller.mercy_available
+                else "ESC / DIREITO: VOLTAR"
+            )
+        elif (
+            self.controller.state == BattleState.VICTORY and self.dialogue.page_complete
+        ):
             footer_hint = "ESC / DIREITO: ESCOLHER OUTRO INIMIGO"
         if self.controller.state == BattleState.ACT_INPUT:
             footer_hint = f"ENTER: ENVIAR | {len(self.text_input.text)}/{self.text_input.max_length} CARACTERES"
         elif self.controller.state == BattleState.ACT_WAITING:
             footer_hint = "AGUARDANDO" + "." * (int(self.waiting_time * 2) % 4)
-        elif self.controller.state == BattleState.ACT_RESPONSE and self.dialogue.page_complete and not self.dialogue.has_next_page:
+        elif (
+            self.controller.state == BattleState.ACT_RESPONSE
+            and self.dialogue.page_complete
+            and not self.dialogue.has_next_page
+        ):
             footer_hint = "ENTER: DIGITAR | ESC / DIREITO: VOLTAR"
-        self.dialogue.draw(surface, menu_active=self.controller.state == BattleState.PLAYER_MENU,
-                           footer_hint=footer_hint)
+        self.dialogue.draw(
+            surface,
+            menu_active=self.controller.state == BattleState.PLAYER_MENU,
+            footer_hint=footer_hint,
+        )
         if self.act_open:
-            self.text_input.draw(surface, enabled=self.controller.state == BattleState.ACT_INPUT)
+            self.text_input.draw(
+                surface, enabled=self.controller.state == BattleState.ACT_INPUT
+            )
 
     def _draw_status(self, surface):
         data = self.controller
@@ -194,18 +273,29 @@ class BattleScreen:
         self._text(surface, "HP", (area.x + 236, area.y + 2), size=16)
         bar = pygame.Rect(area.x + 270, area.y, 64, 20)
         pygame.draw.rect(surface, theme.RED, bar)
-        ratio = max(0, min(1, data.player.currentHp / max(1, data.player.maxHp)))
-        pygame.draw.rect(surface, theme.YELLOW, (bar.x, bar.y, round(bar.width * ratio), bar.height))
-        self._text(surface, f"{data.player.currentHp} / {data.player.maxHp}", (bar.right + 14, area.y), size=20)
+        ratio = max(0, min(1, data.player.current_hp / max(1, data.player.max_hp)))
+        pygame.draw.rect(
+            surface, theme.YELLOW, (bar.x, bar.y, round(bar.width * ratio), bar.height)
+        )
+        self._text(
+            surface,
+            f"{data.player.current_hp} / {data.player.max_hp}",
+            (bar.right + 14, area.y),
+            size=20,
+        )
 
     def draw(self, surface):
         surface.fill(theme.BLACK)
-        heading = ("VITORIA PACIFICA - BATALHA ENCERRADA" if self.controller.state == BattleState.VICTORY
-                   else "SETAS: SELECIONAR   ENTER: CONFIRMAR   ESC / MOUSE DIREITO: VOLTAR")
-        self._text(surface, heading,
-                   (32, 7), size=12, color=theme.MUTED)
+        heading = (
+            "VITORIA PACIFICA - BATALHA ENCERRADA"
+            if self.controller.state == BattleState.VICTORY
+            else "SETAS: SELECIONAR   ENTER: CONFIRMAR   ESC / MOUSE DIREITO: VOLTAR"
+        )
+        self._text(surface, heading, (32, 7), size=12, color=theme.MUTED)
         self._draw_enemy_placeholder(surface)
         self._draw_dialogue(surface)
         self._draw_status(surface)
         self.layout.menu_panel.draw(surface)
-        self.menu.draw(surface, self.fonts, mercy_available=self.controller.mercy_available)
+        self.menu.draw(
+            surface, self.fonts, mercy_available=self.controller.mercy_available
+        )

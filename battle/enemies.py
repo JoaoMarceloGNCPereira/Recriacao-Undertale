@@ -1,5 +1,6 @@
 """Os três perfis reutilizam as classes de inimigo existentes."""
-from Entities import Frog, Knight, Skeleton
+
+from models.entities import Frog, Knight, Skeleton
 
 ENEMIES = {
     "frog": {"label": "SAPO", "factory": Frog},
