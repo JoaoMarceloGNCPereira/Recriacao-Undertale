@@ -100,24 +100,29 @@ class MagicBeams(DefensePattern):
         if self.elapsed >= self.next_wave:
             self.next_wave = self.elapsed + 2.0
             self.beams.clear()
-            for vertical in self.random.choice(((True,), (False,), (True, False))):
-                if vertical:
-                    coordinate = self.random.uniform(
-                        self.arena.left + 35, self.arena.right - 35
-                    )
-                    start, end = (coordinate, self.arena.top), (
-                        coordinate,
-                        self.arena.bottom,
-                    )
-                else:
-                    coordinate = self.random.uniform(
-                        self.arena.top + 30, self.arena.bottom - 30
-                    )
-                    start, end = (self.arena.left, coordinate), (
-                        self.arena.right,
-                        coordinate,
-                    )
-                self.beams.append((start, end, self.elapsed))
+            # Dois ou três por onda; faixas distintas evitam feixes sobrepostos.
+            vertical_count, horizontal_count = self.random.choice(
+                ((2, 0), (0, 2), (1, 1), (2, 1), (1, 2))
+            )
+            for vertical, count, lanes in (
+                (True, vertical_count, 4),
+                (False, horizontal_count, 3),
+            ):
+                for lane in self.random.sample(range(lanes), count):
+                    fraction = (lane + self.random.uniform(0.4, 0.6)) / lanes
+                    if vertical:
+                        coordinate = self.arena.left + self.arena.width * fraction
+                        start, end = (coordinate, self.arena.top), (
+                            coordinate,
+                            self.arena.bottom,
+                        )
+                    else:
+                        coordinate = self.arena.top + self.arena.height * fraction
+                        start, end = (self.arena.left, coordinate), (
+                            self.arena.right,
+                            coordinate,
+                        )
+                    self.beams.append((start, end, self.elapsed))
         for start, end, born in self.beams:
             age = self.elapsed - born
             if age < 0.85:

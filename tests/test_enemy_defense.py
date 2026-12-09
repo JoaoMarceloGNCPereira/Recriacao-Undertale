@@ -118,6 +118,21 @@ class DefenseTests(unittest.TestCase):
         pattern.update(0.86, heart)
         self.assertTrue(pattern.collides(heart))
 
+    def test_every_beam_wave_has_at_least_two_separated_beams(self):
+        for seed in range(30):
+            pattern = MagicBeams(self.arena, random.Random(seed))
+            heart = Heart(self.arena)
+            for _ in range(5):
+                pattern.update(2.1, heart)
+                self.assertIn(len(pattern.beams), (2, 3))
+                for index, (start, end, _) in enumerate(pattern.beams):
+                    for other_start, other_end, _ in pattern.beams[index + 1 :]:
+                        vertical = start[0] == end[0]
+                        other_vertical = other_start[0] == other_end[0]
+                        if vertical == other_vertical:
+                            axis = 0 if vertical else 1
+                            self.assertGreater(abs(start[axis] - other_start[axis]), 34)
+
     def test_tongue_locks_height_during_warning_and_strike(self):
         pattern = FrogTongue(self.arena, random.Random(1))
         heart = Heart(self.arena)
@@ -136,7 +151,10 @@ class DefenseTests(unittest.TestCase):
             random_source=random.Random(2),
         )
         session.update(8, lambda damage: True)
-        self.assertIn(len(session.pattern.swords), (3, 4))
+        self.assertIn(len(session.pattern.swords), (6, 7))
+        self.assertTrue(
+            all(95 <= sword.length <= 135 for sword in session.pattern.swords)
+        )
         self.assertTrue(all(segment.active for segment in session.pattern.segments))
         pattern = StaffBarrage(self.arena, random.Random(1))
         heart = Heart(self.arena)

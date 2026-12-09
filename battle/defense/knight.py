@@ -76,17 +76,19 @@ class EmbeddedSwords(DefensePattern):
     name = "ESPADAS FINCADAS"
     duration = 9
     warning_duration = 0.7
-    flight_speed = 240
+    flight_speed = 360
+    spawn_interval = 0.95
+    length_range = (95, 135)
 
     def __init__(self, arena, random_source):
         super().__init__(arena, random_source)
         self.swords = []
         self.next_sword = 0.2
-        self.total = self.random.choice((3, 4))
+        self.total = self.random.choice((6, 7))
 
     def step(self, dt, heart):
         if len(self.swords) < self.total and self.elapsed >= self.next_sword:
-            self.next_sword = self.elapsed + 1.7
+            self.next_sword = self.elapsed + self.spawn_interval
             side = self.random.choice(("left", "right", "top", "bottom"))
             if side in ("left", "right"):
                 origin = pygame.Vector2(
@@ -108,7 +110,10 @@ class EmbeddedSwords(DefensePattern):
                 )
             self.swords.append(
                 TravelingSword(
-                    origin, destination, self.elapsed, self.random.uniform(55, 90)
+                    origin,
+                    destination,
+                    self.elapsed,
+                    self.random.uniform(*self.length_range),
                 )
             )
         for sword in self.swords:
