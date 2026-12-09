@@ -30,11 +30,15 @@ class GameApp:
         self.screen.draw(self.viewport.canvas)
         self.viewport.present(self.window)
 
+    def update(self, dt):
+        self.screen.update(dt)
+
     def run(self):
         clock = pygame.time.Clock()
         while self.running:
+            dt = clock.tick(60) / 1000
             for event in pygame.event.get():
                 self.process_event(event)
             if self.running:
+                self.update(dt)
                 self.draw()
-            clock.tick(60)

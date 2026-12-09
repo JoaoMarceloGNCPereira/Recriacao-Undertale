@@ -95,7 +95,7 @@ Abra `run.bat`, ou execute `Main.py` pelo Python da `.venv`. A janela começa em
 - Setas esquerda/direita ou A/D: selecionar uma ação.
 - Enter ou espaço: abrir sua prévia.
 - Mouse: passar sobre um botão seleciona; clique esquerdo confirma.
-- Esc: voltar da prévia para o menu.
+- Esc ou botão direito do mouse: voltar da prévia para o menu.
 - X da janela: encerrar.
 
 O painel central, o status e a região do inimigo já estão posicionados. O retângulo escrito `SPRITE` é um marcador temporário, a ser substituído pela imagem do inimigo. A bola de teste foi removida do loop atual.
@@ -123,6 +123,7 @@ O desenho e o clique usam o **mesmo retângulo** do botão. Como o mouse chega e
 | `ui/button.py` | Aparência do botão, teste de posição e coração de seleção. |
 | `ui/menu.py` | Navegação e confirmação de ações por eventos. |
 | `ui/battle_screen.py` | Composição visual e encaminhamento da entrada. |
+| `ui/text_box.py` | Quebra de linhas, páginas, digitação progressiva e indicadores de leitura. |
 | `battle/controller.py` | Estado da prévia e dados demonstrativos de vida/jogador. |
 
 `Buttons.py` e `Renderer.py` são os protótipos antigos e foram marcados como legados para comparação; o novo `Main.py` não os importa. `BattleSystem.py`, `Entities.py` e a integração de IA serão conectados à interface em etapas posteriores, sem alterar suas regras nesta etapa.
@@ -131,7 +132,7 @@ O desenho e o clique usam o **mesmo retângulo** do botão. Como o mouse chega e
 
 O padrão continua sendo `for event in pygame.event.get()`: receber os eventos disponíveis e seguir desenhando, sem usar `input()` dentro do loop gráfico. `ActionMenu.handle_event()` recebe `KEYDOWN`, `MOUSEMOTION` e `MOUSEBUTTONDOWN` e devolve uma ação quando ela é confirmada. Segurar o mouse não repete cliques a cada frame.
 
-O controlador passa de `PLAYER_MENU` para `ACTION_PREVIEW`. A prévia mostra uma explicação e recebe Esc para voltar; ela não executa a mecânica futura. Só o menu ativo recebe navegação. Esse controle de foco será importante no ACT, para a digitação não ativar outras partes da tela.
+O controlador passa de `PLAYER_MENU` para `ACTION_PREVIEW`. A prévia mostra um texto e recebe Esc ou botão direito para voltar; ela não executa a mecânica futura. Só o menu ativo recebe navegação entre ações. Na prévia, as setas navegam pelo texto. Esse controle de foco será importante no ACT, para a digitação não ativar outras partes da tela.
 
 Na etapa de entrada de texto, seguiremos esse mesmo modelo. `KEYDOWN` cuidará de Enter e Backspace; `TEXTINPUT` será usado para o texto digitado, incluindo acentos. O envio à IA ficará em background, enquanto o loop continuará desenhando. Essa parte ainda não foi implementada.
 
@@ -143,3 +144,38 @@ Na etapa de entrada de texto, seguiremos esse mesmo modelo. `KEYDOWN` cuidará d
 ```
 
 Os testes verificam alinhamento, separação entre regiões, conversão do mouse em cinco tamanhos de janela, cliques nas faixas externas, navegação circular, confirmação/retorno e desenho após redimensionamento. Eles rodam sem chave de IA e sem abrir uma janela visível.
+
+## Texto: segunda etapa
+
+Abra a janela e escolha **ACT** para experimentar uma fala local longa. Ela não vem da IA: serve para verificar a leitura antes de acrescentar rede e entrada de texto.
+
+### Por que usamos páginas
+
+Mantemos uma fonte de tamanho fixo (20 pixels lógicos) e dividimos o texto em páginas. Isso combina com o painel de batalha e mantém a leitura previsível. Uma scrollbar exigiria controlar rolagem e arraste; reduzir a fonte em função do tamanho da resposta poderia tornar falas longas ilegíveis.
+
+Cada página mostra até três linhas no layout atual. O rodapé fica reservado para as instruções, o número da página e as setas. O tamanho da janela continua sendo tratado por `Viewport`: redimensionar amplia ou reduz a composição inteira, sem recalcular a fonte em função da quantidade de texto.
+
+### Controles durante a leitura
+
+- Enter, espaço ou seta direita: completar a página se ela ainda estiver sendo escrita; depois, avançar. Na última página completa, voltar ao menu.
+- Clique esquerdo dentro do painel: o mesmo comportamento de completar/avançar.
+- Seta esquerda ou clique na seta amarela à esquerda: reler a página anterior, já completa.
+- Esc ou botão direito dentro da área do jogo: voltar ao menu imediatamente.
+
+A seta amarela à direita aparece quando a página está completa e existe uma próxima. Na última página, o rodapé informa como retornar. As faixas pretas externas continuam ignorando cliques.
+
+### Como foi implementado
+
+Toda a leitura fica em uma única classe, `TextBox`, sem novas bibliotecas:
+
+1. `set_text()` recebe o texto e começa na primeira página.
+2. `_wrap_lines()` usa `font.size()` para medir a largura das palavras. Ao ultrapassar a área interna, começa uma linha. Uma palavra maior que o painel é dividida em caracteres. Quebras de linha explícitas são preservadas.
+3. As linhas são agrupadas em uma lista de páginas conforme a altura disponível, descontando o rodapé.
+4. `update(dt)` soma `characters_per_second * dt` ao contador de caracteres visíveis, limitado ao tamanho da página. O padrão é 90 caracteres por segundo.
+5. `draw()` desenha somente a parte já revelada do texto. `advance()` revela o restante ou troca de página, conforme o contador.
+
+`dt` é o tempo em segundos desde o frame anterior: `clock.tick(60) / 1000`. O loop chama `update(dt)` e depois desenha. Não há `sleep()`, `input()` nem um segundo loop esperando a digitação terminar. Por isso a janela continua recebendo eventos enquanto as letras aparecem. Para mudar a velocidade, altere `characters_per_second` no construtor de `TextBox`.
+
+O texto de demonstração continua em `battle/controller.py`. Quando ligarmos a IA, poderemos entregar sua resposta ao mesmo `set_text()`; não será necessário refazer paginação ou animação. A próxima etapa será a barra de entrada usando os eventos do Pygame, no estilo da calculadora.
+
+Os testes também verificam palavras muito longas, acentos, quebras explícitas, texto vazio, preservação do conteúdo nas páginas, velocidade por tempo, avanço/retorno e botão direito. O teste gráfico agora atualiza a animação antes de desenhar a prévia.

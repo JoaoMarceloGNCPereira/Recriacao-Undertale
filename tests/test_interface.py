@@ -91,6 +91,44 @@ class InteractionTests(unittest.TestCase):
         self.app.process_event(pygame.event.Event(pygame.QUIT))
         self.assertFalse(self.app.running)
 
+    def test_right_click_returns_without_closing_window(self):
+        self.key(pygame.K_RETURN)
+        self.app.process_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(640, 450), button=3))
+        self.assertEqual(self.app.controller.state, BattleState.PLAYER_MENU)
+        self.assertTrue(self.app.running)
+        self.app.process_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(640, 450), button=3))
+        self.assertEqual(self.app.controller.state, BattleState.PLAYER_MENU)
+
+    def test_act_pages_can_be_read_and_finished(self):
+        self.key(pygame.K_RIGHT)
+        self.key(pygame.K_RETURN)
+        box = self.app.screen.dialogue
+        self.assertGreater(len(box.pages), 1)
+        self.app.update(0.1)
+        self.assertGreater(box.visible_characters, 0)
+        self.assertFalse(box.page_complete)
+        self.key(pygame.K_RETURN)
+        self.assertTrue(box.page_complete)
+        self.assertEqual(box.page_index, 0)
+        self.key(pygame.K_RETURN)
+        self.assertEqual(box.page_index, 1)
+        self.key(pygame.K_LEFT)
+        self.assertEqual(box.page_index, 0)
+        for _ in range(len(box.pages) * 2 + 1):
+            if self.app.controller.state == BattleState.PLAYER_MENU:
+                break
+            self.key(pygame.K_RETURN)
+        self.assertEqual(self.app.controller.state, BattleState.PLAYER_MENU)
+
+    def test_click_completes_dialogue_only_inside_panel(self):
+        self.key(pygame.K_RETURN)
+        box = self.app.screen.dialogue
+        self.app.process_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(0, 0), button=1))
+        self.assertFalse(box.page_complete)
+        self.app.process_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(640, 450), button=1))
+        self.assertTrue(box.page_complete)
+        self.assertEqual(self.app.controller.state, BattleState.ACTION_PREVIEW)
+
 
 if __name__ == "__main__":
     unittest.main()

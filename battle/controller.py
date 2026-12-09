@@ -33,8 +33,15 @@ class BattleController:
             return ("* Froggit observa voce.", "* Escolha uma acao.")
         messages = {
             "FIGHT": "O minijogo da arma entrara aqui.",
-            "ACT": "A conversa e o input entrarao aqui.",
+            "ACT": (
+                "Froggit inclina a cabeca e escuta o que voce tem a dizer. "
+                "Talvez uma conversa tranquila seja suficiente para encerrar esta luta.\n"
+                "Este texto e uma demonstracao local: ainda nao foi enviado pela IA. "
+                "A resposta pode ocupar varias paginas, mantendo sempre o mesmo tamanho de fonte.\n"
+                "Na proxima etapa, voce podera escrever sua propria mensagem na parte inferior "
+                "do painel. Por enquanto, teste a leitura com Enter e volte com Esc ou o botao direito."
+            ),
             "ITEM": "O inventario entrara aqui.",
             "MERCY": "As opcoes de misericordia entrarao aqui.",
         }
-        return (f"* {self.action}", messages[self.action], "ESC para voltar ao menu.")
+        return (f"* {self.action}", messages[self.action])

@@ -16,6 +16,7 @@ def main():
         app = GameApp()
         app.draw()
         app.process_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+        app.update(0.1)
         app.draw()
         app.process_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
         app.draw()
