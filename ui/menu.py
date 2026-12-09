@@ -32,6 +32,10 @@ class ActionMenu:
                     break
         return None
 
+    def update(self, dt):
+        for button in self.buttons:
+            button.update(dt)
+
     def draw(self, surface, fonts, mercy_available=False):
         for index, button in enumerate(self.buttons):
             button.draw(surface, fonts, selected=index == self.selected_index,

@@ -8,6 +8,7 @@ from ui.menu import ActionMenu
 from ui.text_box import TextBox
 from ui.text_input import TextInput
 from ui.inventory_view import InventoryView
+from sound_effects import SoundEffects
 
 
 class BattleScreen:
@@ -23,6 +24,7 @@ class BattleScreen:
         self.text_input = TextInput(self.layout.act_input_rect, self.fonts.get(18))
         self.inventory = InventoryView(self.layout.inventory_panel.content_rect, self.fonts)
         self.waiting_time = 0
+        self.sounds = SoundEffects()
         self._show_dialogue()
 
     @property
@@ -81,17 +83,28 @@ class BattleScreen:
         elif self.controller.state == BattleState.ITEM_MENU:
             index = self.inventory.handle_event(event, self.controller.backpack, mouse_position)
             if index is not None:
+                item = self.controller.backpack.listItems[index]
                 self.inventory.notice = self.controller.use_inventory_item(index)
+                success = self.controller.item_action_succeeded
+                self.inventory.flash(item, success)
+                self.sounds.play("success" if success else "error")
                 self.inventory.clamp_selection(self.controller.backpack)
         elif self.controller.state == BattleState.MERCY_MENU:
             confirm_key = event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_SPACE)
             confirm_click = (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
                              and mouse_position is not None and self.dialogue.rect.collidepoint(mouse_position))
-            if (confirm_key or confirm_click) and self.controller.spare_enemy():
-                self._show_dialogue()
+            if confirm_key or confirm_click:
+                if self.controller.spare_enemy():
+                    self.sounds.play("success")
+                    self.menu.buttons[3].flash()
+                    self._show_dialogue()
+                else:
+                    self.sounds.play("error")
         elif self.controller.state == BattleState.PLAYER_MENU:
             action = self.menu.handle_event(event, mouse_position)
             if action:
+                self.menu.buttons[self.menu.selected_index].flash()
+                self.sounds.play("confirm")
                 self.controller.select_action(action)
                 self.inventory.notice = ""
                 self._show_dialogue()
@@ -111,6 +124,8 @@ class BattleScreen:
                     self._advance_reading()
 
     def update(self, dt):
+        self.menu.update(dt)
+        self.inventory.update(dt)
         if self.controller.update():
             self._show_dialogue()
         self.dialogue.update(dt)

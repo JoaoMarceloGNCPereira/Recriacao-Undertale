@@ -38,6 +38,7 @@ class DebugInspector:
                 "label": button.label, "selected": index == screen.menu.selected_index,
                 "border_width": button.panel.border_width, "padding": button.panel.padding,
                 "font_size": 26, "content": button.label,
+                "flash_time": round(button.flash_time, 2),
                 "mercy_available": data.mercy_available if button.label == "MERCY" else False,
             })
 
@@ -53,6 +54,7 @@ class DebugInspector:
             self.add("InventoryView", view.rect, {
                 "items": len(data.backpack.listItems), "page": view.page_index + 1,
                 "rows_per_page": view.rows_per_page, "selected_index": view.selected_index,
+                "flash_time": round(view.flash_time, 2),
             })
             start = view.page_index * view.rows_per_page
             for row, item in enumerate(data.backpack.listItems[start:start + view.rows_per_page]):

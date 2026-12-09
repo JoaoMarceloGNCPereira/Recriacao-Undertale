@@ -17,6 +17,7 @@ def main():
     if width < 320 or height < 240:
         parser.error("Use uma janela de pelo menos 320 x 240 pixels.")
 
+    pygame.mixer.pre_init(frequency=22050, size=-16, channels=1, buffer=512)
     pygame.init()
     try:
         # O tamanho padrão se adapta ao monitor. Argumentos explícitos prevalecem.

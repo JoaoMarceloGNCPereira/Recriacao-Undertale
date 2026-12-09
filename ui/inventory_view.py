@@ -13,6 +13,9 @@ class InventoryView:
         self.rows_per_page = 3
         self.selected_index = 0
         self.notice = ""
+        self.flash_item = None
+        self.flash_time = 0
+        self.flash_success = False
         self.row_rects = [pygame.Rect(self.rect.x, self.rect.y + 24 + row * 26,
                                       self.rect.width, 26) for row in range(self.rows_per_page)]
         self.previous_rect = pygame.Rect(self.rect.left, self.rect.bottom - 14, 12, 12)
@@ -21,6 +24,16 @@ class InventoryView:
     @property
     def page_index(self):
         return self.selected_index // self.rows_per_page
+
+    def flash(self, item, success):
+        self.flash_item = item
+        self.flash_success = success
+        self.flash_time = 0.18
+
+    def update(self, dt):
+        self.flash_time = max(0, self.flash_time - dt)
+        if self.flash_time == 0:
+            self.flash_item = None
 
     def clamp_selection(self, backpack):
         self.selected_index = max(0, min(self.selected_index, len(backpack.listItems) - 1))
@@ -91,6 +104,10 @@ class InventoryView:
             color = theme.YELLOW if selected else theme.WHITE
             if selected:
                 pygame.draw.rect(surface, theme.DARK, rect)
+            if item is self.flash_item and self.flash_time > 0:
+                pygame.draw.rect(surface, theme.SUCCESS_FLASH if self.flash_success else theme.ERROR_FLASH, rect)
+                color = theme.WHITE
+            if selected:
                 draw_heart(surface, (rect.x + 2, rect.centery - 5), size=10)
             equipped = "EQ " if backpack.equipped_weapon is item else ""
             info = f"{equipped}x{item.quantity}  DUR {round(item.durability_ratio * 100)}%"

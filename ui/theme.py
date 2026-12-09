@@ -11,6 +11,9 @@ RED = (255, 32, 48)
 MUTED = (140, 140, 140)
 DARK = (38, 38, 38)
 MERCY_READY = (0, 255, 170)
+BUTTON_FLASH = (70, 210, 255)
+SUCCESS_FLASH = (35, 110, 65)
+ERROR_FLASH = (130, 35, 45)
 WORD_SPACING = 3  # Pixels extras em cada espaço, além do espaço da própria fonte.
 
 

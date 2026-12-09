@@ -311,3 +311,19 @@ Como funciona, em três passos:
 3. `draw()` desenha os contornos e o retângulo com as informações por cima da tela pronta.
 
 `game.py` trata F3 e bloqueia as ações durante a inspeção. `BattleScreen.set_input_focus()` desativa a entrada nativa de texto no modo dev e a restaura ao sair, preservando o rascunho. O inspetor não percorre o cliente Gemini nem configurações de API; seus dados vêm dos componentes e dos itens listados explicitamente.
+
+## Feedback visual e sons
+
+Confirmar um botão do menu muda sua borda e texto para azul-claro por 0,18 segundo. Usar uma poção ou equipar/desequipar uma arma também dá um flash na linha: verde para sucesso, vermelho para ação indisponível. A mensagem de resultado continua no rodapé. Se a última unidade de uma poção acaba, ela some; o próximo item não herda seu flash.
+
+O efeito usa um contador `flash_time`, reduzido por `dt`. Enquanto ele é maior que zero, o desenho usa a cor temporária. Em zero, volta à cor normal, respeitando a seleção e o verde de MERCY. Não há espera com `sleep()`, e segurar Enter não consome várias poções automaticamente.
+
+O Pygame já fornece `pygame.mixer`. `sound_effects.py` usa `pygame.mixer.Sound(buffer=...)` para criar três bipes em memória: confirmação de menu, ação bem-sucedida e ação indisponível. Eles são tocados ao confirmar menus, usar itens e confirmar MERCY. Passar o mouse e inspecionar com F3 não dispara sons.
+
+Não adicionamos dependências nem arquivos de áudio. `math.sin()` gera uma onda simples, e `array('h')` guarda suas amostras de 16 bits; ambos são módulos da biblioteca padrão do Python. A frequência define o tom, e a duração é curta. Uma entrada e saída suaves evitam estalos. Os três sons são criados ao abrir a tela e reaproveitados, sem gerar áudio a cada frame.
+
+`Main.py` configura o mixer com `pre_init()` antes de `pygame.init()`. `SoundEffects` também respeita a frequência e o número de canais do mixer já inicializado. `sound.play()` inicia a reprodução em background e retorna imediatamente. Se o dispositivo não estiver disponível ou o formato não for suportado pelo gerador, os efeitos são omitidos e o feedback visual continua funcionando.
+
+O volume dos efeitos está em `SoundEffects.VOLUME`, inicialmente `0.15`. Para silenciar os efeitos, use `0.0`. Os testes de áudio usam `SDL_AUDIODRIVER=dummy`, verificando os buffers, duração e tratamento de falhas, sem depender dos alto-falantes do computador. Ouça pelo `run.bat` para avaliar volume e timbre no seu equipamento.
+
+Referência consultada: [documentação oficial do mixer do pygame-ce](https://pyga.me/docs/ref/mixer.html). Para uma trilha longa no futuro, o módulo também oferece `pygame.mixer.music`; ainda não há trilha de fundo nesta etapa.

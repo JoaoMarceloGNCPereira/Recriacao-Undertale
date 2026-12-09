@@ -28,6 +28,7 @@ Não apresente o protótipo como um jogo completo: ataque, defesa, sprites finai
 | Executável | Caminhos preparados; ainda não há build validado em uma máquina sem Python. |
 | Salvamento e lobby | Não implementados. Dados da partida ficam em memória. |
 | Inspetor visual | F3 mostra limites e atributos dos componentes sob o mouse, sem edição. |
+| Feedback de ação | Flash curto nos botões/itens e bipes gerados pelo mixer, sem arquivos externos. |
 
 ## 3. O que foi feito até aqui
 
@@ -74,6 +75,7 @@ As classes originais `Item`, `Potion`, `Weapon`, `Backpack` e `ItemsCreator` for
 | `Main.py` | Argumentos de tamanho, inicialização e encerramento do Pygame. |
 | `game.py` | Loop de eventos, atualização e desenho. |
 | `debug_inspector.py` | Lista das regiões visíveis, destaque das caixas e tooltip de atributos. |
+| `sound_effects.py` | Gera e reproduz três bipes curtos usando o mixer do Pygame. |
 | `ui/layout.py` | Posições e tamanhos lógicos. |
 | `ui/viewport.py` | Escala da janela e conversão do mouse. |
 | `ui/panel.py`, `button.py`, `menu.py` | Regiões, aparência e seleção dos botões. |
@@ -199,7 +201,7 @@ Antes da apresentação, confira instalação, conexão e chave. Tenha capturas 
 
 **O que ainda é provisório?** Arte, FIGHT, defesa, recompensas, escolha de inimigo e persistência. A mochila inicial é de demonstração e reinicia ao abrir o jogo.
 
-**Como foram feitos os testes?** A suíte atual tem 54 testes automatizados e um smoke test gráfico. Usa tela virtual e respostas controladas para testar sem rede. Também fizemos chamadas reais ao Gemini em etapas anteriores; uma delas retornou 35% para Froggit enquanto o jogo desenhou 379 frames na espera. Esses números são exemplos de um teste, não resultados garantidos.
+**Como foram feitos os testes?** A suíte atual tem 62 testes automatizados e um smoke test gráfico. Usa tela virtual e respostas controladas para testar sem rede; o áudio é verificado com um dispositivo virtual. Também fizemos chamadas reais ao Gemini em etapas anteriores; uma delas retornou 35% para Froggit enquanto o jogo desenhou 379 frames na espera. Esses números são exemplos de um teste, não resultados garantidos.
 
 **O modo dev altera os dados?** Não existe edição de atributos. Ele lê retângulos e valores e desenha uma camada por cima. Durante a inspeção, os cliques e teclas de ação ficam bloqueados. O loop continua atualizando animações e eventuais respostas de IA, por isso valores ainda podem mudar pelo funcionamento normal do jogo.
 
@@ -281,3 +283,21 @@ Exemplo de fala durante a demonstração:
 > Aqui aparece um objeto Potion, que herda de Item. Quantidade, durabilidade e efeitos são valores desse objeto, e não textos inventados para a tela. A borda externa mostra o painel que contém a lista. Quando desligo o inspetor, os mesmos objetos voltam a responder aos comandos normais do jogo.
 
 O modo dev bloqueia o encaminhamento de eventos para as ações, mas não pausa animações nem chamadas já iniciadas. Ele não envia outra mensagem ao Gemini, não usa itens e não equipa armas. Os testes verificam isso, a conversão do mouse após redimensionar, as bordas de regiões aninhadas, a seleção apenas dos itens da página visível e a caixa de informações perto das bordas da tela.
+
+## 11. Feedback visual e sonoro
+
+Confirmar um botão provoca um flash azul-claro de 0,18 segundo. Nas linhas da mochila, o flash verde indica que o item foi usado/equipado, e o vermelho que a ação não estava disponível. O resultado também aparece por escrito. A última poção some normalmente, sem fazer outro item piscar no lugar dela.
+
+O código guarda `flash_time` e subtrai `dt` a cada atualização. A cor temporária é usada somente enquanto o contador é positivo. É o mesmo princípio do efeito de digitação: o loop continua funcionando, sem `sleep()`. O F3 pode mostrar esse contador diminuindo.
+
+O Pygame possui seu próprio módulo de áudio, `pygame.mixer`. Criamos três sons curtos de confirmação, sucesso e ação indisponível com `Sound(buffer=...)`, usando números gerados pelo código. Não foi necessário baixar sons ou instalar bibliotecas extras.
+
+Uma amostra de áudio é um número que representa a amplitude da onda em um instante. `math.sin()` produz a onda; a frequência muda o tom e a quantidade de amostras define a duração. `array('h')` armazena números inteiros de 16 bits. A intensidade diminui nas extremidades para evitar um estalo ao começar ou terminar o bip.
+
+Não é necessário decorar a fórmula da onda para explicar a arquitetura: os sons são preparados uma vez em `SoundEffects` e depois só chamamos `play("success")`, por exemplo. O próprio mixer cuida da reprodução em background. Não precisamos criar outra thread para áudio.
+
+O controlador informa se o uso de um item realmente funcionou com `item_action_succeeded`. A tela usa essa informação para escolher a cor e o som. Uma poção de cura com vida cheia gera aviso e não é consumida. Sem dispositivo de áudio, o jogo mantém todo o feedback visual.
+
+Para demonstrar, use uma poção de força ou defesa: a quantidade diminui, a linha pisca e toca um bip. Depois tente curar com a vida cheia: ela é preservada e o aviso é diferente. O volume é ajustável em `SoundEffects.VOLUME`. Os testes validam áudio virtual; o volume percebido deve ser conferido no computador da apresentação.
+
+Fonte técnica: [documentação oficial do mixer do pygame-ce](https://pyga.me/docs/ref/mixer.html).

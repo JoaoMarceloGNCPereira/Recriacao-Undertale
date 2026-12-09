@@ -34,6 +34,7 @@ class BattleController:
         self.act_convinced = False
         self.act_error = False
         self.act_has_response = False
+        self.item_action_succeeded = False
 
     def select_action(self, action):
         if self.state == BattleState.PLAYER_MENU:
@@ -103,12 +104,14 @@ class BattleController:
         return True
 
     def use_inventory_item(self, index):
+        self.item_action_succeeded = False
         if self.state != BattleState.ITEM_MENU or not 0 <= index < len(self.backpack.listItems):
             return "Nenhum item selecionado."
         item = self.backpack.listItems[index]
         if isinstance(item, Weapon):
             if not self.backpack.equip_weapon(item):
                 return "Nao e possivel equipar uma arma quebrada."
+            self.item_action_succeeded = True
             return "Arma equipada." if self.backpack.equipped_weapon else "Sem arma: ataque padrao de espada."
         if not isinstance(item, Potion):
             return "Este item nao tem uso em batalha."
@@ -125,6 +128,7 @@ class BattleController:
         player.currentHp += healing
         player.strength_bonus += strength
         player.defense_bonus += defense
+        self.item_action_succeeded = True
         return f"Usou pocao: HP +{healing} | FOR +{strength} | DEF +{defense}"
 
     @property

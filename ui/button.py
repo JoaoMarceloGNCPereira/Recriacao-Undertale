@@ -18,6 +18,13 @@ class Button:
     def __init__(self, label, rect):
         self.label = label
         self.panel = Panel(rect, padding=7, border_width=2, border_color=theme.ORANGE)
+        self.flash_time = 0
+
+    def flash(self):
+        self.flash_time = 0.18
+
+    def update(self, dt):
+        self.flash_time = max(0, self.flash_time - dt)
 
     @property
     def rect(self):
@@ -28,6 +35,8 @@ class Button:
 
     def draw(self, surface, fonts, selected=False, available=False):
         color = theme.MERCY_READY if available else (theme.YELLOW if selected else theme.ORANGE)
+        if self.flash_time > 0:
+            color = theme.BUTTON_FLASH
         self.panel.border_color = color
         self.panel.draw(surface)
         area = self.panel.content_rect

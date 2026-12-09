@@ -182,6 +182,7 @@ class InventoryAndMercyScreenTests(unittest.TestCase):
         self.assertFalse(self.app.controller.mercy_available)
         self.key(pygame.K_ESCAPE)
         self.app.controller.act_convinced = True
+        self.app.update(0.3)  # A cor de confirmação é temporária; depois volta ao verde.
         self.app.draw()
         border = self.app.screen.menu.buttons[3].rect.topleft
         self.assertEqual(tuple(self.app.viewport.canvas.get_at(border))[:3], theme.MERCY_READY)
