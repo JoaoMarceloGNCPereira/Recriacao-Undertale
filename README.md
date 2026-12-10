@@ -118,6 +118,8 @@ O fluxo principal segue `Main.py` → `game.py` → `battle/controller.py`.
 A interface descreve a intenção com `MenuCommand`; o jogo executa uma
 `MenuAction` nomeada, sem depender de “botão 0” ou “botão 3”.
 
+- [Estudo completo do código](docs/study/README.md): explicação de todos os arquivos,
+  fluxo das chamadas, fórmulas, conceitos e perguntas sobre as decisões do projeto.
 - [Histórico da organização](docs/code_map.md): responsabilidades,
   nomes novos, exemplo do menu e motivo das mudanças.
 - [Planejamento da apresentação](docs/presentation_plan.md): ordem da fala,

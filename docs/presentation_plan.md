@@ -1,45 +1,74 @@
 # Planejamento da apresentação
 
-Vou apresentar no meu computador. Dois minutos, com os últimos trinta
-segundos reservados à demonstração e ao encerramento. O foco é explicar a proposta, mostrar a
-organização por objetos e demonstrar o diferencial do ACT.
+Vou apresentar o AncientTales no meu computador. A duração é de dois minutos:
+um minuto e meio para contextualizar e explicar a organização, 23 segundos de
+demonstração e sete segundos para encerrar. A fala tem aproximadamente 190 palavras,
+deixando espaço para trocar os slides e mostrar o jogo.
 
-## Ordem e tempo
+## Fluxo e tempo
 
-| Tempo | Tela | Assunto |
+| Tempo | Tela | Foco |
 |---|---|---|
-| 0:00–0:03 | 1. Capa | Nome do projeto. |
-| 0:03–0:23 | 2. Contexto | Undertale, motivação, Python e pygame. |
-| 0:23–0:33 | 3. Herança | Personagens, itens e composição. |
-| 0:33–0:41 | 4. Responsabilidades | models, battle, ui e ferramentas. |
-| 0:41–0:46 | 5. Arquivos do jogo | Mapa dos 57 arquivos Python. |
-| 0:46–0:49 | 6. Arquivos de apoio | Testes, recursos e documentação. |
-| 0:49–0:55 | 7. Entidades completas | As 61 classes agrupadas por função. |
-| 0:55–1:04 | 8. Armas | Rascunhos e capturas dos quatro minijogos. |
-| 1:04–1:10 | 9. Sapo | Saltos, chuva e língua. |
-| 1:10–1:16 | 10. Gêmeos | Rajadas, giratórias e fincadas. |
-| 1:16–1:23 | 11. Mago | Ossos, cajado, feixes e energia. |
-| 1:23–1:30 | 12. Fluxo | Turnos e espera pela IA. |
-| 1:30–1:55 | 13. Jogo aberto | Conversa no ACT e um padrão de defesa. |
-| 1:55–2:00 | 14. Demonstração e conclusões | Encerramento após voltar ao slide. |
+| 0:00–0:05 | 1. AncientTales | Nome e tema. |
+| 0:05–0:25 | 2. Undertale | Inspiração, proposta e ferramentas. |
+| 0:25–0:43 | 3–4. Objetos e responsabilidades | Herança e separação entre models, battle e ui. |
+| 0:43–0:50 | 5–7. Mapas de arquivos e classes | Mostrar os grupos, sem enumerar os nomes. |
+| 0:50–1:15 | 8–11. Armas e inimigos | Rascunhos, quatro minijogos e dez padrões de defesa. |
+| 1:15–1:30 | 12–13. Fluxo e Agora, no jogo | Turnos, thread e fila; abrir a demonstração. |
+| 1:30–1:53 | Jogo aberto | Resposta real no ACT e um ataque de defesa. |
+| 1:53–2:00 | 14. Demonstração e conclusões | Aprendizado principal. |
 
-## Abertura — 3 segundos
+## Fala final
 
-Este é o AncientTales, meu projeto inspirado em Undertale.
+### 0:00–0:05 • slide 1
 
-## Contexto — 20 segundos
+Este é o AncientTales, meu jogo de batalhas inspirado em Undertale.
 
-Antes de entrar na implementação, vou situar a inspiração com uma captura real
-de Undertale. O slide mostra quatro perguntas curtas: o que é Undertale, por que
-o escolhi, por que Python e por que pygame. As respostas ficam na minha fala.
+### 0:05–0:25 • slide 2
 
-Vou relacionar o jogo original à minha proposta de batalhas com diálogo livre.
-Assim, a escolha do tema e das ferramentas vem antes da explicação das classes.
+Undertale é um RPG em que dá para vencer lutando ou poupando os inimigos. Essa possibilidade me inspirou. No meu projeto, o jogador digita a própria fala, e a IA responde como o inimigo. Usei Python pela simplicidade e pygame-ce para controlar gráficos, teclado e áudio.
 
-## Entidades — 10 segundos
+### 0:25–0:43 • slides 3 e 4
 
-Modelei jogador, inimigos, itens e mochila. Os inimigos herdam de Enemy, e poções
-e armas herdam de Item. O controlador reúne os objetos do encontro.
+Modelei jogador, inimigos, itens e mochila como objetos. Inimigos herdam de Enemy; armas e poções, de Item. Separei os dados em models, as regras em battle e a interface em ui.
+
+### 0:43–0:50 • slides 5 a 7
+
+Estes diagramas mostram os arquivos e as classes agrupados por responsabilidade.
+
+### 0:50–1:15 • slides 8 a 11
+
+Os desenhos viraram quatro minijogos de ataque, e a precisão define o dano. Para defender, o jogador controla um coração. São três ataques do sapo, três dos gêmeos e quatro do mago.
+
+### 1:15–1:30 • slides 12 e 13
+
+O turno alterna entre ação e defesa. A conversa com o Gemini roda em outra thread e retorna por uma fila, mantendo a tela respondendo. Agora vou mostrar isso funcionando.
+
+### 1:30–1:53 • jogo aberto
+
+Aqui está uma resposta real da IA no ACT. Pelo F3, escolho um ataque para mostrar o coração desviando e a colisão causando dano.
+
+### 1:53–2:00 • slide 14
+
+Meu maior aprendizado foi separar as responsabilidades e integrar a IA sem travar o jogo.
+
+## Sequência da demonstração
+
+Antes da apresentação, vou abrir o jogo, escolher um inimigo e deixar uma resposta
+real do ACT já recebida e legível. Não vou esperar uma chamada nova à API dentro
+dos dois minutos.
+
+1. Aos 1:30, alternar dos slides para o jogo e mostrar a resposta do ACT.
+2. Abrir F3 e clicar no padrão CHUVA para iniciar uma defesa sem depender do sorteio.
+3. Mover o coração e mostrar a colisão e a mudança no HP. O inspetor permite escolher
+   o padrão; o ataque e o dano continuam sendo executados pelo jogo.
+4. Aos 1:53, voltar ao slide 14 e dizer a frase de encerramento.
+
+Se estiver atrasado, vou encurtar a passagem pelos mapas e pelos exemplos de ataque.
+As ideias centrais são a inspiração, a organização por objetos e a conversa livre.
+Os nomes de todos os arquivos e classes ficam nos diagramas como apoio às perguntas.
+
+## Relações entre os objetos
 
 ```mermaid
 classDiagram
@@ -54,101 +83,43 @@ classDiagram
     BattleController --> Backpack
 ```
 
-Knight representa a dupla como um único encontro. Player guarda vida e bônus;
-a mochila pertence ao controlador. A posição na defesa fica em Heart.
+Knight representa os dois cavaleiros em um encontro com vida compartilhada.
+BattleController reúne jogador, inimigo e mochila. Heart representa o jogador
+dentro da arena de defesa; a vida continua no modelo Player.
 
-## Ferramentas e arquivos — 16 segundos
+## Pontos para as perguntas
 
-Usei Python com pygame-ce para gráficos, eventos e áudio, e a API Gemini para os
-diálogos. Separei os modelos em models, as regras em battle e a interface em ui.
-O controlador decide o que acontece; a interface apresenta o resultado.
-
-Depois dos três blocos, vou passar pelos mapas completos do código e dos arquivos
-de apoio. Não vou ler cada nome: os diagramas mostram como o trabalho foi dividido.
-São 57 arquivos Python do jogo, contando os arquivos de inicialização dos pacotes.
-
-## Todas as classes — 6 segundos
-
-O diagrama seguinte reúne as 61 classes próprias, incluindo enums, estruturas de
-dados, componentes da interface e ferramentas. As linhas indicam herança; os
-grupos aproximam responsabilidades. Classes das bibliotecas e dos testes ficam
-fora dessa contagem. Todos os componentes da coluna de interface usam verde.
-As linhas continuam indicando herança, enquanto as cores aproximam componentes
-da mesma área.
-
-## Rascunhos e resultado — 28 segundos
-
-Comecei desenhando os movimentos. Cada arma virou um minijogo próprio, e cada
-inimigo ganhou padrões de ataque. Usei formas geométricas para manter o código
-simples e facilitar os ajustes durante os testes. Um slide compara as quatro
-armas. Os três seguintes separam as defesas por inimigo e mostram os sprites.
-
-## Fluxo e desafio — 7 segundos
-
-O turno alterna entre ação e defesa. A IA roda em outra thread para a tela
-continuar respondendo. Uma fila entrega a resposta ao loop principal.
-
-```mermaid
-flowchart LR
-    A[Escolha da ação] --> B[Resolução]
-    B --> C[Defesa]
-    C --> A
-    B --> D[Vitória ou misericórdia]
-    C --> E[Derrota]
-```
-
-A fala descreve o ciclo geral. Na implementação, erros de rede, rendição e ações
-de equipamento têm regras próprias e não provocam uma defesa obrigatória.
-
-## Demonstração — 25 segundos
-
-- 0–10 s: deixar aberta uma resposta real já recebida no ACT e mostrar a personalidade.
-- 10–22 s: abrir F3 e selecionar CHUVA para demonstrar o coração desviando.
-- 22–25 s: voltar ao slide de encerramento.
-
-Fala durante a execução:
-
-> Aqui a IA responde interpretando o personagem. Para mostrar a defesa sem
-> depender do sorteio, escolho este padrão pelo modo de teste. O coração desvia,
-> recebe dano por colisão e volta ao menu ao sobreviver.
-
-Não vou depender de uma nova resposta da API durante a demonstração.
-A conversa estará pronta antes de começar. O botão de teste é uma ferramenta
-do próprio projeto, não uma simulação de resposta da IA.
-
-## Conclusões — 5 segundos
-
-O slide “Demonstração e conclusões” fica imediatamente depois de “Agora, no jogo”.
-Vou encerrar com uma frase sobre o resultado e o aprendizado com a organização
-por objetos.
+| Assunto | Explicação |
+|---|---|
+| Escolha do tema | As batalhas de Undertale permitem confrontar ou poupar; usei essa ideia para acrescentar diálogo livre e armas com minijogos diferentes. |
+| Python e pygame-ce | Python organiza os objetos e a lógica; pygame-ce cuida da janela, dos eventos, dos desenhos, do tempo e do áudio. |
+| Herança | Frog, Knight e Skeleton herdam de Enemy; Potion e Weapon herdam de Item. A base concentra características comuns. |
+| Polimorfismo | Os minijogos herdam de PlayerAttack. O jogo chama as mesmas operações, como atualizar, desenhar e disparar, e cada arma executa seu comportamento. |
+| Composição | O controlador reúne jogador, inimigo e mochila; a mochila guarda os objetos dos itens. |
+| Separação de responsabilidades | models guarda os modelos; battle decide as regras do encontro; ui apresenta o estado e recebe a interação. |
+| Loop do jogo | A cada frame, o programa processa eventos, atualiza o estado pelo tempo decorrido e desenha a tela. |
+| Thread e fila | A thread espera a resposta da API. A fila entrega os dados ao loop principal, que atualiza a interface. A thread não desenha a tela. |
+| Papel da IA | Gemini interpreta a personalidade e retorna uma resposta com SCORE. O controlador usa esse resultado nas regras de convencimento; a IA não altera diretamente a vida nem desenha a tela. |
+| Dano | Cada minijogo produz uma precisão; o cálculo de dano considera essa pontuação e os valores da arma. |
+| Gêmeos | Uma entidade representa a dupla. A personalidade inclui as duas vozes, a defesa da justiça e as discordâncias bobas. |
+| F3 | Mostra os retângulos e atributos dos componentes e permite iniciar padrões de defesa para teste, sem editar atributos pelo inspetor. |
+| Verificação | 130 testes offline, diagnóstico dos executáveis nas três plataformas e comparação visual local de 24 telas. As chamadas reais ao ACT são verificações separadas. |
+| Entrega | Há pacotes Windows, Mac Intel e Mac Apple Silicon. Os pacotes Mac têm como alvo macOS 15 ou mais novo. As cópias enviadas diretamente ao professor incluem a configuração do ACT. |
+| Limites | O foco é batalha e menus; não há lobby explorável nem salvamento de progresso. A conversa depende de internet e da API. |
+| Desenvolvimento | Usei assistência de IA na implementação e na revisão. As decisões e o código precisam estar claros para eu explicar o que entreguei. |
 
 ## Preparação
 
-- Ensaiar mirando 1min50s, deixando margem para as trocas de tela.
-- Deixar slides e jogo abertos, sem instalar dependências durante a apresentação.
-- Usar o código atual por run.bat.
-- Conferir som e conexão antes de preparar a conversa do ACT.
-- Usar o slide de evolução para comparar o início e o resultado.
-- Enviar o link do GitHub pelo Classroom e conferir o acesso.
-- Lembrar que o professor usa Mac: meu EXE Windows não executa diretamente lá.
+- Ensaiar com cronômetro, incluindo as trocas de slide e a passagem para o jogo.
+- Usar a sequência como apoio à fala, mantendo as ideias mesmo sem decorar cada palavra.
+- Deixar PowerPoint e jogo abertos e conferir a fonte Determination nos slides.
+- Preparar uma resposta real do ACT e conferir áudio e conexão antes de começar.
+- Deixar a música baixa para não competir com a fala.
+- Enviar os links de código e apresentação e o ZIP de entrega correspondente à máquina
+  do professor. O pacote com a configuração pronta fica em dist/professor.
+- Usar a versão atualizada, com AncientTales no menu e na barra da janela.
 
-## Notas para as perguntas
-
-| Assunto | Resposta que preciso dominar |
-|---|---|
-| Herança | Enemy fornece a estrutura comum dos inimigos; Item, a dos itens. |
-| Polimorfismo | Cada minijogo implementa o mesmo conjunto de operações de forma diferente. |
-| Composição | O controlador reúne jogador, inimigo e mochila; a mochila guarda itens. |
-| Thread e fila | A thread espera a API; a fila entrega os dados ao loop principal. |
-| IA | A API interpreta o personagem e devolve SCORE; o controlador decide a vitória. |
-| Dano | A precisão do minijogo define o dano dentro dos limites da arma. |
-| Verificação | 128 testes offline, comparação visual e chamadas reais ao ACT. |
-| Escopo | Batalhas e menus; sem mundo explorável ou progresso persistente. |
-| Desenvolvimento | Usei assistência de IA na implementação e revisão; preciso explicar as decisões e o código que entrego. |
-
-O título é AncientTales, uma referência a Undertale.
-
-Os slides finais ficam em presentation/. São quatorze slides
-principais e cinco de apoio, ocultos na apresentação: evolução do projeto e uma
-ampliação de cada arma. O PDF inclui também esses apoios. As falas e os tempos
-ficam nas notas do PowerPoint.
+São quatorze slides principais e cinco de apoio, ocultos na apresentação: evolução
+do projeto e uma ampliação de cada arma. O PDF inclui também esses apoios.
+A apresentação fica em presentation/. Os slides de apoio ficam disponíveis para
+as perguntas depois dos dois minutos.
