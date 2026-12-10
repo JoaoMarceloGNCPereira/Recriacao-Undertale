@@ -1,0 +1,71 @@
+name: Gerar pacotes de entrega
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Empacotar ${{ matrix.label }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            label: Windows
+            architecture: x64
+          - runner: macos-15-intel
+            label: macOS-Intel
+            architecture: x64
+          - runner: macos-15
+            label: macOS-AppleSilicon
+            architecture: arm64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: ${{ matrix.architecture }}
+      - name: Instalar ferramentas e dependências
+        run: python -m pip install -r requirements-build.txt
+      - name: Verificar regras e caminhos
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -m unittest discover -s tests -p "test_*.py"
+      - name: Gerar e verificar aplicativo
+        run: python -B scripts/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AncientTales-${{ matrix.label }}
+          path: dist/AncientTales-${{ matrix.label }}.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publicar downloads
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Publicar versão com os três pacotes e a apresentação
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: >-
+          gh release create "$RELEASE_TAG" packages/*.zip
+          presentation/AncientTales.pdf presentation/AncientTales.pptx
+          --title "AncientTales $RELEASE_TAG"
+          --notes-file docs/release_notes.md

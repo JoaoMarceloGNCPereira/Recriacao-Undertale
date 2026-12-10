@@ -23,4 +23,4 @@ O início do encontro mantém a apresentação simples antes de ocorrer uma aç�
 Os testes verificam estabilidade, ausência de repetição imediata, sequência de
 defesas perfeitas e prioridade da misericórdia. A suíte passou a 128 testes.
 As frases novas fazem parte do código atual, executado por `run.bat`.
-O EXE preservado em `dist/` foi gerado antes dessa funcionalidade.
+Uma distribuição executável pode ser gerada com `scripts/build.ps1`.

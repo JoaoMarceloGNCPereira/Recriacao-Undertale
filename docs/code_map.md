@@ -81,5 +81,10 @@ Os cinco protótipos antigos foram retirados da árvore ativa quando confirmei
 que não havia imports ou chamadas. As versões anteriores continuam no histórico
 Git, inclusive até o commit `b5e8c73`.
 
-As seis imagens de progresso estão em `artifacts/presentation/`.
-`artifacts/previews/` fica disponível para novas saídas dos scripts de captura.
+As imagens de progresso estão incorporadas à apresentação final, em
+`presentation/AncientTales.pptx`. Os rascunhos originais ficam em
+`presentation/references/`. Retirei os scripts usados só para montar os slides,
+as cópias intermediárias, os relatórios e as capturas duplicadas.
+
+`artifacts/previews/` é criado sob demanda pelos scripts de verificação visual.
+Essa pasta é uma saída de teste e não faz parte da entrega.

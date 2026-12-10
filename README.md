@@ -1,4 +1,4 @@
-# Protótipo de batalha inspirado em Undertale
+# AncientTales
 
 Desenvolvi um jogo de batalhas em Python com pygame-ce, inspirado em Undertale.
 O projeto reúne conversa com IA, mochila, quatro minijogos de ataque e defesa em
@@ -101,6 +101,7 @@ app_paths.py               Caminhos de recursos e configuração
 models/                    Jogador, inimigos, itens e mochila
 battle/                    Regras do encontro e conversa em background
 battle/attacks/            Um minijogo por arma e resultado de precisão
+battle/defense/            Coração, colisões e dez padrões inimigos
 ai/                        Cliente Gemini e processamento do score
 audio/                     Música e efeitos
 ui/                        Layout, componentes e telas
@@ -108,7 +109,8 @@ debug/                     Inspetor visual de leitura
 scripts/                   Preparação do ambiente e ACT de terminal
 tests/                     Testes automáticos e verificações manuais
 docs/                      Funcionamento, arquitetura e planejamento
-legacy/                    Localização do snapshot dos protótipos retirados
+presentation/              Apresentação final em PowerPoint e PDF
+presentation/references/   Rascunhos e referência visual do jogo original
 assets/, soundtrack/       Efeitos e músicas
 ```
 
@@ -130,10 +132,30 @@ A interface descreve a intenção com `MenuCommand`; o jogo executa uma
   verificação do pacote e geração da versão Windows.
 - [Organização atual](docs/current_architecture.md): mapa do código, docstrings,
   partes retiradas e verificação da preservação dos registros de progresso.
-- [Imagens para os slides](artifacts/presentation/README.md): seis capturas
-  selecionadas, numeradas e acompanhadas de legendas.
-- [Protótipos históricos](legacy/README.md): localização do snapshot e dos arquivos
-  retirados da execução atual.
+- [Apresentação final](presentation/README.md): PowerPoint editável, PDF e imagens
+  originais usadas como referência. As capturas de progresso estão nos slides.
+
+## Apresentação e entrega
+
+- [Downloads para Windows e Mac](https://github.com/JoaoMarceloGNCPereira/Recriacao-Undertale/releases/latest):
+  pacotes com Python, bibliotecas, fonte, imagens e músicas incluídos. Basta extrair
+  o ZIP inteiro e abrir o aplicativo; as instruções ficam em `LEIA-ME.txt`.
+- Windows usa a versão x64. Mac tem versões Intel e Apple Silicon para macOS 15
+  ou mais novo. Os aplicativos Mac não têm assinatura de distribuição da Apple.
+- Somente ACT exige internet e uma chave própria do Gemini, em `.env` ao lado
+  do aplicativo. A chave do ambiente de desenvolvimento não faz parte dos pacotes.
+- [PowerPoint](presentation/AncientTales.pptx): quatorze slides principais e cinco
+  apoios ocultos, com falas e tempos nas notas.
+- [PDF](presentation/AncientTales.pdf): os dezenove slides com a fonte preservada.
+- A fonte é `determination.ttf`, também usada pelo jogo. O PowerPoint precisa
+  dessa fonte instalada para manter a aparência durante a edição.
+
+Mantive uma única versão final dos slides. Rascunhos originais ficam em
+`presentation/references/`; capturas e diagramas já estão incorporados ao PowerPoint.
+
+`.venv` e `.env` pertencem ao ambiente local e são ignorados pelo Git. A primeira
+guarda as dependências instaladas; o segundo guarda a configuração da IA. O
+iniciador recria o ambiente quando necessário. `.git` mantém o histórico do projeto.
 
 ## Verificação
 
@@ -157,7 +179,8 @@ chamar a API. O teste manual abaixo envia uma mensagem real e usa a cota da IA:
 O GitHub Actions está configurado para executar a suíte em Python 3.12–3.14.
 A comparação pixel a pixel é local: versões diferentes de SDL/fontes podem
 produzir pixels diferentes em outras máquinas, sem indicar mudança nas regras.
-As capturas dos ataques são salvas em `artifacts/previews/`.
+As verificações visuais geram capturas sob demanda em `artifacts/previews/`.
+Essa saída é ignorada pelo Git e não faz parte dos arquivos de entrega.
 
 ## Formatação para desenvolvimento
 
@@ -182,9 +205,14 @@ Os efeitos 8-bit de Fupi têm [créditos e licença em assets/audio/CREDITS.md](
 Usei faixas de UNDERTALE, de Toby Fox; a licença CC0 dos efeitos não se aplica
 às músicas.
 
-O script `scripts/build.ps1` gera a distribuição Windows em `dist/`.
-O executável é `dist/BattlePrototype/BattlePrototype.exe` e depende da pasta
-`_internal/` que o acompanha. O ZIP contém essa distribuição completa.
-A execução por `run.bat` usa o código-fonte e não depende de `dist/`.
-A chave permanece externa, em `.env` ao lado do EXE. O funcionamento do pacote
-e sua verificação estão descritos em [Distribuição e verificação](docs/completion.md).
+O script `scripts/build.ps1` instala o empacotador e chama `scripts/build.py`.
+No Windows, a saída pronta para enviar é `dist/AncientTales-Windows.zip`.
+`build/` guarda os arquivos intermediários; `dist/` guarda os ZIPs de entrega.
+Os dois diretórios são ignorados pelo Git e podem ser recriados.
+
+O GitHub Actions executa o mesmo script em Windows, Mac Intel e Mac Apple Silicon.
+Cada pacote precisa passar pelos testes e pelo diagnóstico do próprio aplicativo.
+Tags `v*` publicam os três downloads e a apresentação em uma Release; a execução
+manual do workflow apenas gera arquivos para download na página do Actions.
+A execução por `run.bat` usa o código-fonte e não depende desses pacotes.
+Os detalhes ficam em [Distribuição e verificação](docs/completion.md).

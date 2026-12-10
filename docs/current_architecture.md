@@ -39,6 +39,7 @@ golpes e às esquivas ficam em `battle/flavor_text.py`.
 | `scripts/` | Preparação do ambiente, build e conversa de terminal. |
 | `diagnostics.py` | Diagnóstico offline do código e do executável. |
 | `tests/` | Testes automáticos, capturas e verificações com a API real. |
+| `presentation/` | PowerPoint final, PDF e referências visuais originais. |
 
 ## Objetos e responsabilidades
 
@@ -87,7 +88,14 @@ A limpeza passou nos 125 testes existentes e manteve as 24 telas da referência
 visual. Com as reações de menu, a suíte passou a 128 testes. O diagnóstico offline
 também carrega os três sprites, as quatro armas e os dez padrões.
 
-Durante a limpeza, conferi 603 arquivos por SHA-256 e preservei seus conteúdos.
-Depois selecionei seis capturas para `artifacts/presentation/` e retirei as
-capturas restantes, os relatórios e os backups temporários. A print de rascunho
-continua na raiz; assets, músicas e a distribuição Windows foram mantidos.
+Os recursos usados pelo jogo permanecem em `assets/`, `soundtrack/` e no arquivo
+`determination.ttf`. A apresentação final fica em `presentation/`, com os
+rascunhos e a referência de Undertale em `presentation/references/`.
+
+As capturas de progresso estão incorporadas aos slides. Retirei versões antigas
+da apresentação, arquivos de montagem, relatórios, backups, caches, configuração
+da IDE e a distribuição Windows antiga. O código de build continua em `scripts/`.
+O histórico Git preserva o código das etapas anteriores.
+
+O ambiente `.venv` e a configuração `.env` continuam disponíveis localmente para
+executar o projeto. Ambos são ignorados pelo Git e não integram a entrega do código.

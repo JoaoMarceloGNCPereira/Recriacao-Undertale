@@ -11,8 +11,12 @@ def resource_path(name):
 
 
 def config_path(name):
-    """Configuração editável fica fora do pacote, junto ao futuro executável."""
-    # Configuração editável fica ao lado do .exe, fora do pacote.
+    """Configuração externa fica junto ao EXE ou ao aplicativo .app do Mac."""
     if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent / name
+        executable = Path(sys.executable).resolve()
+        if sys.platform == "darwin":
+            for parent in executable.parents:
+                if parent.suffix == ".app":
+                    return parent.parent / name
+        return executable.parent / name
     return resource_path(name)

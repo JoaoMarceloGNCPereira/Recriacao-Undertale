@@ -1,0 +1,37 @@
+ANCIENTTALES - EXECUCAO
+
+1. Extraia o ZIP inteiro para uma pasta do computador.
+2. Windows: abra AncientTales.exe. Mantenha a pasta _internal junto dele.
+   Mac: abra AncientTales.app. Use a versao Intel ou Apple Silicon do seu Mac.
+3. Escolha Iniciar e selecione um inimigo.
+
+Nao e necessario instalar Python ou bibliotecas.
+
+CONTROLES
+Setas ou WASD: mover e selecionar.
+Enter ou espaco: confirmar e atacar.
+Esc ou botao direito: voltar (nao cancela a defesa).
+ACT: digitar e pressionar Enter para enviar.
+F3: mostrar o inspetor e testar os ataques inimigos.
+
+CONVERSA COM IA (ACT)
+Somente a conversa com IA exige internet e uma chave propria do Gemini.
+O restante do jogo abre e funciona sem essa configuracao.
+Crie um arquivo de texto chamado .env na mesma pasta deste LEIA-ME.txt,
+ao lado do AncientTales.exe ou AncientTales.app, usando o modelo .env.example:
+
+GEMINI_API_KEY=sua_chave
+GEMINI_MODEL=gemini-3.5-flash-lite
+
+Feche e abra o jogo depois de configurar. A chave pessoal do autor nao faz
+parte do download. A disponibilidade e os limites do modelo dependem da API.
+
+MACOS
+Este aplicativo academico nao tem assinatura de distribuicao da Apple.
+Se o macOS bloquear a primeira abertura, tente abrir o aplicativo e depois
+use Ajustes do Sistema > Privacidade e Seguranca > Abrir Mesmo Assim.
+Essa opcao so deve ser usada para a copia obtida no repositorio do projeto.
+O pacote Mac e gerado no macOS 15; esta entrega tem como alvo macOS 15 ou mais novo.
+
+CODIGO-FONTE
+https://github.com/JoaoMarceloGNCPereira/Recriacao-Undertale

@@ -19,20 +19,19 @@ Uma nova resposta sem convencimento continua gastando turno.
 
 ## A pasta dist/
 
-`dist` é abreviação de distribuição. Ela é gerada pelo PyInstaller e contém a
-versão Windows pronta para execução, separada do código-fonte:
+`dist` é abreviação de distribuição. Ela contém somente os ZIPs prontos para envio.
+O conteúdo do download Windows, depois de extraído, é:
 
 ```text
-dist/
-  BattlePrototype/
-    BattlePrototype.exe
+AncientTales/
+    AncientTales.exe
     _internal/
     .env.example
-  BattlePrototype-Windows.zip
+    LEIA-ME.txt
 ```
 
 `_internal/` reúne o Python, as bibliotecas e os recursos do pacote. O EXE
-depende dessa pasta. O ZIP contém a distribuição completa para transporte.
+depende dessa pasta. A pasta inteira pode ser compactada em ZIP para transporte.
 O funcionamento pelo código-fonte, iniciado com `run.bat`, não depende de `dist/`.
 
 A pasta é ignorada pelo Git e pode ser recriada. Não é um arquivo perdido nem
@@ -42,19 +41,36 @@ uma biblioteca adicional usada pelo código durante o desenvolvimento.
 
 Usei PyInstaller 6.22.0 em modo de pasta. `requirements-build.txt` separa a
 ferramenta de empacotamento das bibliotecas necessárias para jogar.
-`scripts/build.ps1` prepara o build e inclui imagens, fonte, efeitos e músicas.
+`scripts/build.ps1` instala essas dependências e chama `scripts/build.py`,
+que inclui imagens, fonte, efeitos e músicas e verifica o aplicativo antes do ZIP.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/build.ps1
 ```
 
-A saída fica em `dist/BattlePrototype/BattlePrototype.exe`. A distribuição
-precisa da pasta inteira, não só do EXE. A configuração real fica em `.env`
-ao lado do executável, criada a partir de `.env.example`. Minha chave não
-é incluída no build. Somente ACT precisa de internet e de uma chave válida.
+A saída fica em `dist/AncientTales-Windows.zip`. O aplicativo local fica em
+`build/Windows/package/AncientTales/AncientTales.exe`. O download precisa da pasta
+inteira, não só do EXE. A configuração real fica em `.env` ao lado do executável,
+criada a partir de `.env.example`. Minha chave não é incluída no build.
+Somente ACT precisa de internet e de uma chave válida.
 
-O EXE é específico de Windows. A apresentação será no meu computador.
-A execução em Mac ainda depende de preparação e teste nesse sistema.
+O mesmo script roda no GitHub Actions com Python 3.12 em três sistemas:
+Windows x64, macOS 15 Intel e macOS 15 Apple Silicon. Cada execução instala as
+dependências, roda a suíte, gera o aplicativo e executa seu diagnóstico offline.
+Os pacotes Mac têm como alvo macOS 15 ou mais novo; não prometo compatibilidade
+com versões anteriores. A geração no Actions não substitui testar manualmente
+na máquina do professor. O aplicativo não tem assinatura de distribuição Apple.
+
+No Mac, o ZIP contém `AncientTales.app`, `.env.example` e `LEIA-ME.txt`.
+O `.env` fica fora do `.app`, na pasta que o contém. `app_paths.config_path`
+reconhece essa estrutura. A compactação usa `ditto` para preservar permissões
+e links internos do aplicativo; no Windows, usa o ZIP da biblioteca padrão.
+
+O workflow `.github/workflows/delivery.yml` pode ser executado manualmente no
+Actions. Ao enviar uma tag iniciada por `v`, o job de publicação só roda se os
+três pacotes passarem; então cria uma Release com os ZIPs, o PowerPoint e o PDF.
+O link permanente para a entrega é:
+https://github.com/JoaoMarceloGNCPereira/Recriacao-Undertale/releases/latest
 
 ## Diagnóstico e testes
 
@@ -64,24 +80,24 @@ sem enviar mensagens. O relatório JSON indica `passed: true` quando conclui:
 ```powershell
 $env:SDL_VIDEODRIVER = 'dummy'
 $env:SDL_AUDIODRIVER = 'dummy'
-.\dist\BattlePrototype\BattlePrototype.exe --self-test --report "$PWD\artifacts\previews\exe_self_test.json"
+.\build\Windows\package\AncientTales\AncientTales.exe --self-test --report "$PWD\build\Windows\self_test.json"
 ```
 
 Validei o pacote iniciando o EXE diretamente pelo Windows. O processo retornou
 código 0 e carregou três sprites, dez padrões e quatro armas. Não testei esse
 pacote em uma segunda máquina.
 
-A versão distribuída foi gerada no fechamento funcional. A limpeza de código
-e as reações de menu vieram depois; por isso, `run.bat` executa o código atual,
-e um novo build é necessário para levar essas mudanças ao EXE.
+A distribuição antiga foi substituída pelo pacote de entrega com o nome AncientTales.
+`run.bat` executa o código atual. Um novo build pode ser gerado com o script acima.
 
-A suíte atual contém 128 testes sem rede. Também fiz chamadas reais ao ACT:
+A suíte atual contém 130 testes sem rede, incluindo a configuração externa do Mac.
+Também fiz chamadas reais ao ACT:
 no teste dos gêmeos, os dois responderam e discordaram sobre o pé usado na saudação.
 O score foi 10 naquela resposta; as falas e avaliações podem variar.
 
 ## Limites do projeto
 
-Mantive o foco nas batalhas. O nome definitivo ainda está pendente. Não há lobby
+AncientTales mantém o foco nas batalhas. Não há lobby
 explorável, loja ou salvamento de progresso. Cada encontro começa com vida e
 mochila novas; as configurações duram enquanto o programa está aberto.
 

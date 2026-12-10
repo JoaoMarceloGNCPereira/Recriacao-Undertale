@@ -39,6 +39,30 @@ class AppPathsTests(unittest.TestCase):
             finally:
                 os.chdir(previous)
 
+    def test_mac_config_outside_app_bundle(self):
+        with tempfile.TemporaryDirectory() as folder:
+            executable = Path(folder) / "AncientTales.app/Contents/MacOS/AncientTales"
+            with (
+                patch.object(sys, "frozen", True, create=True),
+                patch.object(sys, "platform", "darwin"),
+                patch.object(sys, "executable", str(executable)),
+            ):
+                self.assertEqual(
+                    app_paths.config_path(".env"), Path(folder).resolve() / ".env"
+                )
+
+    def test_mac_command_line_config_beside_executable(self):
+        with tempfile.TemporaryDirectory() as folder:
+            executable = Path(folder) / "AncientTales"
+            with (
+                patch.object(sys, "frozen", True, create=True),
+                patch.object(sys, "platform", "darwin"),
+                patch.object(sys, "executable", str(executable)),
+            ):
+                self.assertEqual(
+                    app_paths.config_path(".env"), Path(folder).resolve() / ".env"
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
