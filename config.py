@@ -12,7 +12,7 @@ class Scene(StrEnum):
     BATTLE = "battle"
 
 
-GAME_TITLE = "TITULO PROVISORIO"
+GAME_TITLE = "AncientTales"
 WINDOW_SIZES = [(640, 480), (960, 720), (1280, 720), (1280, 960)]
 VOLUME_STEP = 0.05
 TARGET_FPS = 60

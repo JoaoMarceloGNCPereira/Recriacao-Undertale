@@ -7,6 +7,7 @@ import pygame
 from game import GameApp
 from ui.layout import DEFAULT_WINDOW_SIZE
 from config import (
+    GAME_TITLE,
     AUDIO_SAMPLE_RATE,
     AUDIO_SAMPLE_FORMAT,
     AUDIO_CHANNELS,
@@ -16,7 +17,7 @@ from config import (
 
 def main():
     """Interpreta argumentos, inicia Pygame e garante encerramento mesmo após erro."""
-    parser = argparse.ArgumentParser(description="Prototipo da interface de batalha")
+    parser = argparse.ArgumentParser(description=GAME_TITLE)
     parser.add_argument("--width", type=int, help="Largura inicial da janela em pixels")
     parser.add_argument("--height", type=int, help="Altura inicial da janela em pixels")
     parser.add_argument(

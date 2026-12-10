@@ -20,6 +20,7 @@ def run_self_test(report_path):
         from dotenv import load_dotenv
 
         app = GameApp()
+        report["game_title"] = pygame.display.get_caption()[0]
         sprites = 0
         patterns = 0
         for enemy, choices in PATTERNS.items():

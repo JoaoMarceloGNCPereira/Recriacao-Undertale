@@ -12,7 +12,14 @@ from debug.attack_launcher import AttackLauncher
 from audio.music import MusicPlayer
 from ui.front_menu_screen import FrontMenuScreen
 from ui.menu_commands import MenuAction
-from config import Scene, WINDOW_SIZES, VOLUME_STEP, TARGET_FPS, WINDOW_BOTTOM_MARGIN
+from config import (
+    GAME_TITLE,
+    Scene,
+    WINDOW_SIZES,
+    VOLUME_STEP,
+    TARGET_FPS,
+    WINDOW_BOTTOM_MARGIN,
+)
 
 
 class GameApp:
@@ -26,7 +33,7 @@ class GameApp:
         enemy_key="frog",
     ):
         self.window = pygame.display.set_mode(window_size, pygame.RESIZABLE)
-        pygame.display.set_caption("Undertale - Battle Prototype")
+        pygame.display.set_caption(GAME_TITLE)
         self.viewport = Viewport(self.window.get_size())
         self.controller = BattleController(
             act_conversation=act_conversation, enemy_key=enemy_key
