@@ -1,6 +1,7 @@
 """Verificação offline usada para validar também o executável empacotado."""
 
 import json
+import traceback
 from pathlib import Path
 
 import pygame
@@ -49,6 +50,8 @@ def run_self_test(report_path):
         )
     except Exception as error:
         report["error_type"] = type(error).__name__
+        report["error"] = str(error)
+        report["traceback"] = traceback.format_exc()
     destination = Path(report_path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(report, indent=2), encoding="utf-8")

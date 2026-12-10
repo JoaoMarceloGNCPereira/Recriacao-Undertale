@@ -40,6 +40,14 @@ jobs:
         run: python -m unittest discover -s tests -p "test_*.py"
       - name: Gerar e verificar aplicativo
         run: python -B scripts/build.py
+      - name: Guardar relatório offline mesmo em caso de falha
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostico-${{ matrix.label }}
+          path: build/${{ matrix.label }}/self_test.json
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: AncientTales-${{ matrix.label }}
@@ -58,6 +66,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
+          pattern: AncientTales-*
           path: packages
           merge-multiple: true
       - name: Publicar versão com os três pacotes e a apresentação

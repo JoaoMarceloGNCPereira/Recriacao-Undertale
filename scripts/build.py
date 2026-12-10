@@ -29,15 +29,19 @@ def verify_package(executable, work_folder):
     environment = os.environ.copy()
     environment.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
     # O teste parte de outra pasta para detectar caminhos relativos incorretos.
-    subprocess.run(
+    process = subprocess.run(
         [str(executable), "--self-test", "--report", str(report)],
         cwd=work_folder,
         env=environment,
-        check=True,
+        check=False,
         timeout=120,
     )
+    if not report.exists():
+        raise RuntimeError(
+            f"Aplicativo encerrou sem relatório (código {process.returncode})."
+        )
     result = json.loads(report.read_text(encoding="utf-8"))
-    if not result.get("passed"):
+    if process.returncode != 0 or not result.get("passed"):
         raise RuntimeError(f"Falha na verificação do pacote: {result}")
     print(f"Pacote verificado: {result}", flush=True)
 
