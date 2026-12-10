@@ -26,6 +26,7 @@ def platform_label():
 def verify_package(executable, work_folder):
     """Executa o diagnóstico offline sem usar o Python instalado na máquina."""
     report = work_folder / "self_test.json"
+    report.unlink(missing_ok=True)
     environment = os.environ.copy()
     environment.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
     # O teste parte de outra pasta para detectar caminhos relativos incorretos.

@@ -61,6 +61,14 @@ Os pacotes Mac têm como alvo macOS 15 ou mais novo; não prometo compatibilidad
 com versões anteriores. A geração no Actions não substitui testar manualmente
 na máquina do professor. O aplicativo não tem assinatura de distribuição Apple.
 
+No Mac Intel, a versão atual de `cryptography`, dependência indireta da IA,
+precisa ser compilada. Configurei `OPENSSL_STATIC=1` e o caminho do OpenSSL do
+Homebrew antes da instalação. Assim, a extensão incorpora seu OpenSSL e não
+depende da outra versão de `libssl.3.dylib` que acompanha o Python empacotado.
+O diagnóstico detectou esse conflito ao importar o cliente da IA no aplicativo
+Intel; compilar o jogo sem executar esse teste não teria revelado o problema.
+O procedimento está descrito na [instalação do cryptography](https://cryptography.io/en/latest/installation/).
+
 No Mac, o ZIP contém `AncientTales.app`, `.env.example` e `LEIA-ME.txt`.
 O `.env` fica fora do `.app`, na pasta que o contém. `app_paths.config_path`
 reconhece essa estrutura. A compactação usa `ditto` para preservar permissões
